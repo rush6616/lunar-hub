@@ -213,7 +213,12 @@ Tab:CreateToggle({
 
                     local plane = chr.Humanoid.SeatPart.Parent.Parent
                     
-                    if not ajustouChao and plane.PrimaryPart then
+                    if not plane or not plane.PrimaryPart then 
+                        task.wait(1)
+                        return 
+                    end
+
+                    if not ajustouChao then
                         local myPos = chr.HumanoidRootPart.Position
                         local targetPos = Vector3.new(plane.PrimaryPart.Position.X, myPos.Y + 3, plane.PrimaryPart.Position.Z)
                         plane:PivotTo(CFrame.new(targetPos) * plane:GetPivot().Rotation)
@@ -239,7 +244,7 @@ Tab:CreateToggle({
 
                     if hascontract() ~= nil then
                         local v = findmark()
-                        if v ~= nil and getfenv().contracts == true then
+                        if v and v.Parent and v.Parent:FindFirstChild("Highlight") then
                             task.wait()
                             if v.ClassName == "Part" and player:DistanceFromCharacter(v.Parent.Highlight.WorldPivot.Position) > 70 then
                                 local test = v.Parent
@@ -308,7 +313,9 @@ Tab:CreateToggle({
                                 task.wait(2)
                             end
                         else
-                            plane.PrimaryPart.Anchored = true
+                            if plane.PrimaryPart then
+                                plane.PrimaryPart.Anchored = true
+                            end
                         end
                     end
                 end)
