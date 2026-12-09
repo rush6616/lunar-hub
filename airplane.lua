@@ -1,5 +1,5 @@
 --[[
-	Auto Contract + FPS Boost - Airplane Simulator
+	Auto Contract + FPS Boost - Airplane Simulator (Voo Ultra Lento)
 ]]
 local vu = game:GetService("VirtualUser")
 local Players = game:GetService("Players")
@@ -40,8 +40,6 @@ local Tab = Window:CreateTab({
 })
 
 local func = nil
-local ajustouChao = false
-local criouBase = false
 local buscaFunc = false
 
 -- FPS BOOST
@@ -58,65 +56,19 @@ local function aplicarFPSBoost()
             end
         end
     end)
-
-    local function otimizar(obj)
-        pcall(function()
-            if obj:IsA("Model") then
-                local seat = obj:FindFirstChildOfClass("VehicleSeat")
-                if seat and (not seat.Occupant or seat.Occupant.Parent ~= player.Character) then
-                    for _, part in ipairs(obj:GetDescendants()) do
-                        if part:IsA("BasePart") then
-                            part.Transparency = 1
-                            part.CanCollide = false
-                            part.CanTouch = false
-                            part.CanQuery = false
-                        elseif part:IsA("ParticleEmitter") or part:IsA("Trail") then
-                            part.Enabled = false
-                        end
-                    end
-                end
-            end
-            if obj:IsA("ParticleEmitter") or obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") or obj:IsA("Trail") then
-                obj.Enabled = false
-                obj:Destroy()
-            elseif obj:IsA("Decal") or obj:IsA("Texture") then
-                obj.Transparency = 1
-            end
-        end)
-    end
-
-    for _, obj in ipairs(Workspace:GetDescendants()) do
-        otimizar(obj)
-    end
-    Workspace.DescendantAdded:Connect(function(obj)
-        task.wait(0.5)
-        otimizar(obj)
-    end)
     
-    Luna:Notification({
-        Title = "FPS Boost",
-        Icon = "speed",
-        ImageSource = "Material",
-        Content = "Aviões de outros jogadores removidos!"
-    })
+    Luna:Notification({ Title = "FPS Boost", Icon = "speed", ImageSource = "Material", Content = "Aplicado!" })
 end
 
 -- AUTO CONTRACT
 local function findmark()
-    local npcSpawns = Workspace:FindFirstChild("NpcSpawns")
-    if npcSpawns then
-        local marker = npcSpawns:FindFirstChild("LocationMarker", true)
-        if marker then return marker end
-    end
-
-    for _, folderName in ipairs({"Map", "Contracts", "NPC", "Markers"}) do
+    for _, folderName in ipairs({"NpcSpawns", "Map", "Contracts", "NPC", "Markers"}) do
         local folder = Workspace:FindFirstChild(folderName)
         if folder then
             local marker = folder:FindFirstChild("LocationMarker", true)
             if marker then return marker end
         end
     end
-
     local startTime = tick()
     for i,v in pairs(Workspace:GetDescendants()) do
         if tick() - startTime > 2 then break end
@@ -134,7 +86,6 @@ local function hascontract()
     return nil
 end
 
--- BOTÕES DA INTERFACE
 Tab:CreateButton({
     Name = "FPS Boost",
     Description = nil,
@@ -149,7 +100,6 @@ Tab:CreateToggle({
     CurrentValue = false,
     Callback = function(state)
         getfenv().contracts = state
-        ajustouChao = false
         if not state then return end
 
         if not buscaFunc then
@@ -164,10 +114,9 @@ Tab:CreateToggle({
             end
         end
 
-        if player.Character and player.Character:FindFirstChild("Humanoid") and player.Character.Humanoid.SeatPart ~= nil then
-            getfenv().plane = player.Character.Humanoid.SeatPart.Parent.Parent.Name
-        else
-            getfenv().plane = "Cessna Skyhawk"
+        local planeName = "Cessna Skyhawk"
+        if player.Character and player.Character:FindFirstChild("Humanoid") and player.Character.Humanoid.SeatPart then
+            planeName = player.Character.Humanoid.SeatPart.Parent.Parent.Name
         end
 
         -- LOOP DE PEGAR CONTRATO
@@ -189,139 +138,68 @@ Tab:CreateToggle({
             end
         end)
 
-        -- LOOP DE VOO
+        -- LOOP DE VOO (LENTO)
         task.spawn(function()
             while getfenv().contracts do
-                task.wait(0.5)
-                local p, call = pcall(function()
-                    local chr = player.Character
-                    
-                    if not chr or not chr:FindFirstChild("Humanoid") or not chr.Humanoid.SeatPart then
-                        ajustouChao = false
-                        local args = { getfenv().plane, Workspace:WaitForChild("Spawners"), "Original", true }
+                task.wait(1)
+                local chr = player.Character
+                
+                if not chr or not chr:FindFirstChild("Humanoid") or not chr.Humanoid.SeatPart then
+                    print("[Auto Contract] Sem avião. Spawnando...")
+                    local args = { planeName, Workspace:WaitForChild("Spawners"), "Original", true }
+                    pcall(function()
                         ReplicatedStorage:WaitForChild("SpawnVehicle"):FireServer(table.unpack(args))
-                        
-                        local tempoLimite = tick() + 8
-                        while tick() < tempoLimite do
-                            if player.Character and player.Character:FindFirstChild("Humanoid") and player.Character.Humanoid.SeatPart ~= nil then
-                                break
-                            end
-                            task.wait(1)
-                        end
-                        return 
-                    end
-
+                    end)
+                    task.wait(5)
+                else
                     local plane = chr.Humanoid.SeatPart.Parent.Parent
                     
                     if not plane or not plane.PrimaryPart then 
-                        task.wait(1)
-                        return 
-                    end
-
-                    if not ajustouChao then
-                        local myPos = chr.HumanoidRootPart.Position
-                        local targetPos = Vector3.new(plane.PrimaryPart.Position.X, myPos.Y + 3, plane.PrimaryPart.Position.Z)
-                        plane:PivotTo(CFrame.new(targetPos) * plane:GetPivot().Rotation)
-                        plane.PrimaryPart.Anchored = true 
-                        ajustouChao = true 
-                        task.wait(1)
-                    end
-
-                    if not criouBase then
-                        if not Workspace:FindFirstChild("justanormalpart") then
-                            local new = Instance.new("Part", Workspace)
-                            new.Name = "justanormalpart"
-                            new.Anchored = true
-                            new.CanCollide = false
-                            new.CanTouch = false
-                            new.CanQuery = false
-                            new.Transparency = 1
-                            new.Size = Vector3.new(10000,10,10000)
-                            new.Position = chr.HumanoidRootPart.Position + Vector3.new(0,5000,0)
-                        end
-                        criouBase = true
-                    end
-
-                    if hascontract() ~= nil then
-                        local v = findmark()
-                        if v and v.Parent and v.Parent:FindFirstChild("Highlight") then
-                            task.wait()
-                            if v.ClassName == "Part" and player:DistanceFromCharacter(v.Parent.Highlight.WorldPivot.Position) > 70 then
-                                local test = v.Parent
-                                plane.PrimaryPart.Anchored = false
-                                local TweenService = game:GetService("TweenService")
+                        task.wait(2)
+                    else
+                        if hascontract() ~= nil then
+                            local v = findmark()
+                            if v and v.Parent and v.Parent:FindFirstChild("Highlight") then
                                 
-                                local TweenInfoToUse = TweenInfo.new(2, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, 0, false, 0)
-                                local TweenValue = Instance.new("CFrameValue")
-                                TweenValue.Value = plane:GetPrimaryPartCFrame()
-                                TweenValue.Changed:Connect(function() plane:SetPrimaryPartCFrame(TweenValue.Value) end)
-                                local OnTween = TweenService:Create(TweenValue, TweenInfoToUse, {Value= plane.PrimaryPart.CFrame+Vector3.new(0,100,0)})
-                                OnTween:Play()
-                                OnTween.Completed:Wait()
+                                local destPos = v.Parent.Highlight.WorldPivot.Position
+                                
+                                if player:DistanceFromCharacter(destPos) > 70 then
+                                    plane.PrimaryPart.Anchored = false
+                                    
+                                    local TweenService = game:GetService("TweenService")
+                                    local TweenValue = Instance.new("CFrameValue")
+                                    TweenValue.Value = plane.PrimaryPart.CFrame
+                                    
+                                    local conn = TweenValue.Changed:Connect(function() 
+                                        if plane and plane.PrimaryPart then 
+                                            plane:SetPrimaryPartCFrame(TweenValue.Value) 
+                                        end
+                                    end)
+                                    
+                                    -- Subir LENTO (8 segundos)
+                                    local t1 = TweenService:Create(TweenValue, TweenInfo.new(8), {Value = plane.PrimaryPart.CFrame + Vector3.new(0, 100, 0)})
+                                    t1:Play()
+                                    t1.Completed:Wait()
 
-                                local TweenInfoToUse = TweenInfo.new(8, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, 0, false, 0)
-                                local TweenValue = Instance.new("CFrameValue")
-                                TweenValue.Value = plane:GetPrimaryPartCFrame()
-                                TweenValue.Changed:Connect(function() plane:SetPrimaryPartCFrame(TweenValue.Value) end)
-                                local OnTween = TweenService:Create(TweenValue, TweenInfoToUse, {Value= v.Parent.Highlight.WorldPivot+Vector3.new(0,100,0)})
-                                OnTween:Play()
-                                OnTween.Completed:Wait()
+                                    -- Ir para o destino MUITO LENTO (25 segundos)
+                                    local t2 = TweenService:Create(TweenValue, TweenInfo.new(25), {Value = CFrame.new(destPos + Vector3.new(0, 100, 0))})
+                                    t2:Play()
+                                    t2.Completed:Wait()
 
-                                local TweenInfoToUse = TweenInfo.new(2, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, 0, false, 0)
-                                local TweenValue = Instance.new("CFrameValue")
-                                TweenValue.Value = plane:GetPrimaryPartCFrame()
-                                TweenValue.Changed:Connect(function() plane:SetPrimaryPartCFrame(TweenValue.Value) end)
-                                local OnTween = TweenService:Create(TweenValue, TweenInfoToUse, {Value= v.Parent.Highlight.WorldPivot})
-                                OnTween:Play()
-                                OnTween.Completed:Wait()
+                                    -- Descer LENTO (8 segundos)
+                                    local t3 = TweenService:Create(TweenValue, TweenInfo.new(8), {Value = CFrame.new(destPos)})
+                                    t3:Play()
+                                    t3.Completed:Wait()
 
-                                Workspace:FindFirstChild("justanormalpart").CFrame = CFrame.new(plane.PrimaryPart.CFrame.X,v.Parent.CFrame.Y-30,plane.PrimaryPart.CFrame.Z)
-                                plane.PrimaryPart.Anchored = true
+                                    conn:Disconnect()
+                                    
+                                    task.wait(3)
+                                end
+                            else
                                 task.wait(2)
-                                
-                            elseif v.ClassName ~= "Part" and player:DistanceFromCharacter(v.Position) > 70 then
-                                local test = v.Parent
-                                plane.PrimaryPart.Anchored = false
-                                local TweenService = game:GetService("TweenService")
-                                
-                                local TweenInfoToUse = TweenInfo.new(2, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, 0, false, 0)
-                                local TweenValue = Instance.new("CFrameValue")
-                                TweenValue.Value = plane:GetPrimaryPartCFrame()
-                                TweenValue.Changed:Connect(function() plane:SetPrimaryPartCFrame(TweenValue.Value) end)
-                                local OnTween = TweenService:Create(TweenValue, TweenInfoToUse, {Value= plane.PrimaryPart.CFrame+Vector3.new(0,100,0)})
-                                OnTween:Play()
-                                OnTween.Completed:Wait()
-
-                                local TweenInfoToUse = TweenInfo.new(8, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, 0, false, 0)
-                                local TweenValue = Instance.new("CFrameValue")
-                                TweenValue.Value = plane:GetPrimaryPartCFrame()
-                                TweenValue.Changed:Connect(function() plane:SetPrimaryPartCFrame(TweenValue.Value) end)
-                                local OnTween = TweenService:Create(TweenValue, TweenInfoToUse, {Value= v.Parent.Highlight.WorldPivot+Vector3.new(0,100,0)})
-                                OnTween:Play()
-                                OnTween.Completed:Wait()
-
-                                local TweenInfoToUse = TweenInfo.new(2, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, 0, false, 0)
-                                local TweenValue = Instance.new("CFrameValue")
-                                TweenValue.Value = plane:GetPrimaryPartCFrame()
-                                TweenValue.Changed:Connect(function() plane:SetPrimaryPartCFrame(TweenValue.Value) end)
-                                local OnTween = TweenService:Create(TweenValue, TweenInfoToUse, {Value= v.Parent.Highlight.WorldPivot})
-                                OnTween:Play()
-                                OnTween.Completed:Wait()
-
-                                Workspace:FindFirstChild("justanormalpart").CFrame = CFrame.new(plane.PrimaryPart.CFrame.X,v.CFrame.Y-30,plane.PrimaryPart.CFrame.Z)
-                                plane.PrimaryPart.Anchored = true
-                                task.wait(2)
-                            end
-                        else
-                            if plane.PrimaryPart then
-                                plane.PrimaryPart.Anchored = true
                             end
                         end
                     end
-                end)
-                
-                if p == false then
-                    warn(p, call)
                 end
             end
         end)
