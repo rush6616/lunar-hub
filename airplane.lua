@@ -1,207 +1,2792 @@
 --[[
-	Auto Contract + FPS Boost - Airplane Simulator (Voo Ultra Lento)
-]]
-local vu = game:GetService("VirtualUser")
-local Players = game:GetService("Players")
-local Workspace = game:GetService("Workspace")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Lighting = game:GetService("Lighting")
-local player = Players.LocalPlayer
+███████╗██╗   ██╗██╗██╗         █████╗ ██╗  ██╗███████╗
+██╔════╝██║   ██║██║██║        ██╔══██╗╚██╗██╔╝██╔════╝
+█████╗  ██║   ██║██║██║        ███████║ ╚███╔╝ █████╗
+██╔══╝  ╚██╗ ██╔╝██║██║        ██╔══██║ ██╔██╗ ██╔══╝
+███████╗ ╚████╔╝ ██║███████╗   ██║  ██║██╔╝ ██╗███████╗
+╚══════╝  ╚═══╝  ╚═╝╚══════╝   ╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝
 
-player.Idled:Connect(function()
-    vu:Button2Down(Vector2.new(0,0), Workspace.CurrentCamera.CFrame)
-    task.wait(1)
-    vu:Button2Up(Vector2.new(0,0), Workspace.CurrentCamera.CFrame)
-end)
+        STUDIOS V2 OBFUSCATOR By MAX
+        https://eaxe.net
 
-if Workspace:FindFirstChild("justanormalpart") then
-    Workspace.justanormalpart:Destroy()
-end
+        Sponsored by
+        https://BloxDen.com
+--]]
 
--- Interface (Luna)
-local Luna = loadstring(game:HttpGet("https://raw.githubusercontent.com/Nebula-Softworks/Luna-Interface-Suite/refs/heads/master/source.lua", true))()
-
-local Window = Luna:CreateWindow({
-    Name = "Airplane Simulator",
-    Subtitle = "Auto Contract + FPS",
-    LogoID = "82795327169782",
-    LoadingEnabled = true,
-    LoadingTitle = "Carregando",
-    LoadingSubtitle = "Aguarde...",
-    ConfigSettings = { ConfigFolder = "AirplaneHub" },
-    KeySystem = false
-})
-
-local Tab = Window:CreateTab({
-    Name = "Main",
-    Icon = "home",
-    ImageSource = "Material",
-    ShowTitle = true
-})
-
-local func = nil
-local buscaFunc = false
-
--- FPS BOOST
-local function aplicarFPSBoost()
-    pcall(function()
-        Lighting.GlobalShadows = false
-        Lighting.FogEnd = 100000
-        Lighting.Brightness = 2
-        Lighting.EnvironmentDiffuseScale = 0
-        Lighting.EnvironmentSpecularScale = 0
-        for _, effect in ipairs(Lighting:GetChildren()) do
-            if effect:IsA("PostEffect") or effect:IsA("Atmosphere") or effect:IsA("Sky") then
-                effect:Destroy()
-            end
-        end
-    end)
-    
-    Luna:Notification({ Title = "FPS Boost", Icon = "speed", ImageSource = "Material", Content = "Aplicado!" })
-end
-
--- AUTO CONTRACT
-local function findmark()
-    for _, folderName in ipairs({"NpcSpawns", "Map", "Contracts", "NPC", "Markers"}) do
-        local folder = Workspace:FindFirstChild(folderName)
-        if folder then
-            local marker = folder:FindFirstChild("LocationMarker", true)
-            if marker then return marker end
-        end
-    end
-    local startTime = tick()
-    for i,v in pairs(Workspace:GetDescendants()) do
-        if tick() - startTime > 2 then break end
-        if v.Name == "LocationMarker" then return v end
-    end
-    return nil
-end
-
-local function hascontract()
-    for i,v in pairs(player.Contracts:GetChildren()) do
-        if v:FindFirstChild("IsSelected") and v:FindFirstChild("IsSelected").Value == true then
-            return v
-        end
-    end
-    return nil
-end
-
-Tab:CreateButton({
-    Name = "FPS Boost",
-    Description = nil,
-    Callback = function()
-        aplicarFPSBoost()
-    end
-})
-
-Tab:CreateToggle({
-    Name = "Auto Contract",
-    Description = nil,
-    CurrentValue = false,
-    Callback = function(state)
-        getfenv().contracts = state
-        if not state then return end
-
-        if not buscaFunc then
-            buscaFunc = true
-            for i,v in pairs(getgc(true)) do
-                if type(v) == "function" and getfenv(v).script == player.PlayerGui.Main.OnClick.Contracts.Frame.ContractsUI then
-                    if getinfo(v).name == "OnMark" then
-                        func = v
-                        break
-                    end
-                end
-            end
-        end
-
-        local planeName = "Cessna Skyhawk"
-        if player.Character and player.Character:FindFirstChild("Humanoid") and player.Character.Humanoid.SeatPart then
-            planeName = player.Character.Humanoid.SeatPart.Parent.Parent.Name
-        end
-
-        -- LOOP DE PEGAR CONTRATO
-        task.spawn(function()
-            while getfenv().contracts do
-                task.wait(1)
-                pcall(function()
-                    if not hascontract() then
-                        local frameMain = player.PlayerGui.Main.OnClick.Contracts.Frame.Main
-                        if frameMain and frameMain:FindFirstChildOfClass("Frame") then
-                            firesignal(frameMain:FindFirstChildOfClass("Frame").Button.Activated)
-                        end
-                        task.wait(3)
-                        if func and not hascontract() then
-                            func()
-                        end
-                    end
-                end)
-            end
-        end)
-
-        -- LOOP DE VOO (LENTO)
-        task.spawn(function()
-            while getfenv().contracts do
-                task.wait(1)
-                local chr = player.Character
-                
-                if not chr or not chr:FindFirstChild("Humanoid") or not chr.Humanoid.SeatPart then
-                    print("[Auto Contract] Sem avião. Spawnando...")
-                    local args = { planeName, Workspace:WaitForChild("Spawners"), "Original", true }
-                    pcall(function()
-                        ReplicatedStorage:WaitForChild("SpawnVehicle"):FireServer(table.unpack(args))
-                    end)
-                    task.wait(5)
-                else
-                    local plane = chr.Humanoid.SeatPart.Parent.Parent
-                    
-                    if not plane or not plane.PrimaryPart then 
-                        task.wait(2)
-                    else
-                        if hascontract() ~= nil then
-                            local v = findmark()
-                            if v and v.Parent and v.Parent:FindFirstChild("Highlight") then
-                                
-                                local destPos = v.Parent.Highlight.WorldPivot.Position
-                                
-                                if player:DistanceFromCharacter(destPos) > 70 then
-                                    plane.PrimaryPart.Anchored = false
-                                    
-                                    local TweenService = game:GetService("TweenService")
-                                    local TweenValue = Instance.new("CFrameValue")
-                                    TweenValue.Value = plane.PrimaryPart.CFrame
-                                    
-                                    local conn = TweenValue.Changed:Connect(function() 
-                                        if plane and plane.PrimaryPart then 
-                                            plane:SetPrimaryPartCFrame(TweenValue.Value) 
-                                        end
-                                    end)
-                                    
-                                    -- Subir LENTO (8 segundos)
-                                    local t1 = TweenService:Create(TweenValue, TweenInfo.new(8), {Value = plane.PrimaryPart.CFrame + Vector3.new(0, 100, 0)})
-                                    t1:Play()
-                                    t1.Completed:Wait()
-
-                                    -- Ir para o destino MUITO LENTO (25 segundos)
-                                    local t2 = TweenService:Create(TweenValue, TweenInfo.new(25), {Value = CFrame.new(destPos + Vector3.new(0, 100, 0))})
-                                    t2:Play()
-                                    t2.Completed:Wait()
-
-                                    -- Descer LENTO (8 segundos)
-                                    local t3 = TweenService:Create(TweenValue, TweenInfo.new(8), {Value = CFrame.new(destPos)})
-                                    t3:Play()
-                                    t3.Completed:Wait()
-
-                                    conn:Disconnect()
-                                    
-                                    task.wait(3)
-                                end
-                            else
-                                task.wait(2)
-                            end
-                        end
-                    end
-                end
-            end
-        end)
-    end
-})
+return (function(...)
+	local g = {
+			"D;ru%=",
+			"D\'c&?6fGFi.",
+			"D%Bq-^$aqN3sY-6B",
+			"D",
+			"D>\'rk!2Kd=.*b.",
+			"DX0rH-",
+			"DOq+,r*pag7<(c",
+			"DsWr>%",
+			"D-c<^LWJUB6HXDD#H3",
+			"D)cjsuWk)]",
+			"DkW<8Nj14,2\\/,c>0_V6",
+			"Df_Oj,e[%",
+			"D\"InpO",
+			"DV%L;8?V?[lT!Ieu",
+			"Dqa9F",
+			"DMG1\"OQ2D",
+			"D9p@S",
+			"DN#1LY",
+			"D0:8:pb*7!tAK:[",
+			"D=#ng+#31",
+			"DsY-)\"",
+			"D)6?NAs0MW+;g",
+			"D<5ht;.-[^r",
+			"D:`po@",
+			"D?uf8Qsng",
+			"D6,O4i]#b",
+			"D=E,Z#q-88Hu7YI",
+			"D1f]0B",
+			"D`$-Ih@=/lVNWdCU:\'o",
+			"D\";tU",
+			"D@i/P!)O",
+			"D2o!OV",
+			"DG![=kinI7b/pAB)bW!Ho*/!G",
+			"D+R:.S[!V$>",
+			"D\"F\\&#oF]FE@7kP",
+			"DpjpEq!\":Jl!J\"3",
+			"D6j_W5[ue.Fk+X=HRtX",
+			"D0m;HP;C0J>W:H=(",
+			"DI4h,\\Re",
+			"DeI_T0MKGM1D2M",
+			"Dr\"B!9XVfqC\\CK1+gbot",
+			"DodGt6ed/t(s4E9d",
+			"DW<&[RWD",
+			"Ds3ISF;rn",
+			"DH-7DNYm3!\\H(^60",
+			"D4d/>Q[*Nf.",
+			"DH]-Z^",
+			"D\'uC^(Gf-tL",
+			"DB&ESQ)cHct$aGZ)H]:",
+			"D<6bH!k>Mu.#\"@SM)m`0>AXr>tjnXC",
+			"D`RL$_j(a^Q`S",
+			"DuAphG[+\\>p*1",
+			"D8e5o*)!\"^\'eIEbp$)$",
+			"DV2taqYsa:ZY6",
+			"DqN^]?U_c\\\'2e",
+			"D9?G+^sL#Y%OD",
+			"D\')#tGRam?T.=k>",
+			"DPgJQ",
+			"D\'S>0e*`QA\\+g",
+			"D\"4@_2&Djf",
+			"D)6?NAs0q",
+			"D,31/",
+			"DV]M`%TL[fghS",
+			"D\'7\\$uk]\\3h\"?",
+			"DqrDe(d=3%<",
+			"D$)Yuj\'^tLh\'qfdc",
+			"Dg\\9;l",
+			"DsPgA8$p7;1;%s#N",
+			"Db29L$",
+			"DS\\@ItfI",
+			"Dii1H",
+			"DVq-k:Yb@U",
+			"DTOY/d%u",
+			"D.rAh;$pYC5;ro",
+			"D6(\\bR",
+			"Db@Oe*$WP3hM6[[",
+			"DsJsuSXJj\"DYnJ9-]RD",
+			"D<E(bCQhtq@,A3X\"D%f",
+			"Ds0$U4$A",
+			"D.7?NO.7?`Ns;(:*0>2K@)d48GWD",
+			"D:MK$r$H`H+2\\",
+			"D\'M%1[WqpH!Wh%m\\WkN6VWN3bD",
+			"DI$B7a3XY**-?",
+			"DsiSVPOLOa",
+			"D.CA`_sc=E`$G=fOY6",
+			"D(!EHL:c5Q]ko=-mMuT8I_1q",
+			"DN.#Ic=<\'H8)V]",
+			"D)l#oI;\\Tih",
+			"D$qX-JVn1<@",
+			"D)[o&etn",
+			"D^\\_JBZl",
+			"DWq(&</#0",
+			"D8k?*4",
+			"D5OfHC",
+			"D(+.[!i3",
+			"D)6)E+$@bb",
+			"D$4f9X;A#",
+			"DH]6(c;b",
+			"DVq-k:Yb@p",
+			"D;`D4:VFq?sBImf;-c>",
+			"D%Mo$#;V]rgf=2\"<",
+			"D9f$D`.rAk",
+			"D+76c-oRs#S!B/VR<BV5M)+\\J#l0\'Nr\\bf*\'\"!;3n.KT\'$\"<Ak[",
+			"D[oKZ",
+			"DfQVa803)pqXV<",
+			"D9p1p=;\'u@h",
+			"Df7^FA\'=XMQI\"",
+			"D9%KoOuEr",
+			"D08rJ<9l$Ynsu3C20u",
+			"DWN3\\DYb\"",
+			"DWH19-Y2Ps4Y3HZl0u",
+			"Dtu:\\2",
+			"D0\\V3`s&I/%Ym1",
+			"D)6?NAs0MObY[h+(",
+			"D)c4JGYb(AP;Dr",
+			"Dq\\M\'o*R%D)",
+			"DA[L)#WDVbh",
+			"D#FS[!t2`@",
+			"DR=`]I.!.<.",
+			"Ds4u/>%29",
+			"DjhB<&11Q&lqg%r",
+			"DODb3G6q5X:",
+			"D5E]_M03B+NF#69/",
+			"DOehf>__ts\\5`V",
+			"DSOL>pH9Of8!!",
+			"DSLT^P<ka-G>6",
+			"DfLs1hk`1;b",
+			"D)*_&IY5O",
+			"D)T@H_Yb5VnY^2P",
+			"DH_[g4Wk7",
+			"DAKbbm/o3Wm)6kC*f]a",
+			"D.rAh(HGYfaWq(<",
+			"Ddpa&/IFu*-::r",
+			"DW\'\"d",
+			"D0TR#O",
+			"DOU@on\'R0\'S",
+			"DTZ[tq$.un",
+			"DKDp\"@\'AoGe<l",
+			"Dfl[a$t6",
+			"D%\\i?k",
+			"DHZ<(",
+			"DT_31^KMEJpJ^GrY",
+			"DY55X,",
+			"D]TWp",
+			"D*LHE*sW.",
+			"D)6?NAs0hhusWY/K",
+			"DoJ8!Q@Fm",
+			"DXk^i*",
+			"D8E!jMYqOM\\0bNq<sQt",
+			"Di0@^",
+			"D$lI0PWU",
+			"D$9K@`.@>d=W1*X9",
+			"DN8b.-.(",
+			"Dpg,Z,l7\')-M#I;",
+			"D+^H=XE$@Cmq_",
+			"Dd4`a?W8uJX9A",
+			"D?\"]i,!n3:eC.&B/#`^",
+			"DB^;IAKI*L^fS(]J;l&",
+			"DHL9A%:m;DE",
+			"D8kpI9WQ>Fa9_1oJ",
+			"D\'ojmHk)KX.iK2Q:bY",
+			"DTZ[/*",
+			"DkDgBt",
+			"D`?e\\",
+			"D$akfCsPlfI;\'/",
+			"D_W`d5[<*OT",
+			"DB<=G_",
+			"D;ZeiF",
+			"D?mZK97+!boM/",
+			"Dd/5W.kaO9_LN7.",
+			"Dm-R6&",
+			"D%(p5NN+pn$&H(O;(7m",
+			"D$\'84i)\'R$D[b",
+			"DSS-_tPs_u4[g",
+			"DVAAkL&9^",
+			"D)6?NAs0MW\\H]_R_",
+			"D9`<\\2eA#nWK+;P&KWZ",
+			"De@\"-Pu%)\\o:3214(Y;(/$A",
+			"DG![DdDS6g=",
+			"DTK&4,XQ==]:hOg",
+			"DG(@IQ-[m+\".>R,",
+			"DF[2u3.hf<u41",
+			"D.7?`L\'Mfn`$p;",
+			"D2#h;;+MA8P",
+			"DinWi=IQ(\'Z.k.M",
+			"DVuJH>hojO$[b",
+			"DGnPqsttK3U",
+			"D.rAh8$ptT`Y[h(asW.",
+			"DJ1>7#HW\\oSA\\",
+			"DGunp,)mYGW-?",
+			"D)/1rV-?",
+			"D/;SCUS\\_+2Zl",
+			"DW<VV`0u",
+			"D,u!\'",
+			"DjP+D1BLl",
+			"DBCWtU",
+			"DTZ[dus0Hf,;7bp",
+			"DrQkQIBL>Lq@G[.$(jh1",
+			"DpbPd_A#/Y",
+			"D9-uQjepqR2EIF5\\#g",
+			"D/d(:>)*3a1/\'X-Uf=<",
+			"DKPFbq.UeV.HGYfa",
+			"D#eF;\\Pu",
+			"Dr\\8kWp>Ursq[mru[_H80*1\\0\'S%-O#",
+			"D(P=+lXmiVE%H",
+			"Df$^BgVD",
+			"D\'\\Q^Kq_a",
+			"D:=&$M",
+			"D=tpq+Mn>5hSk",
+			"DAFOB&",
+			"DsXf[^bU[Hg",
+			"Ds&I/%Ym1",
+			"D8tQ^HWYb/s.D\\k:.(",
+			"Ds0H)<",
+			"D^\\Q7Kh!\"",
+			"DTNM-W`<:",
+			"D.7?NO.7?`Ns;(:*0>&",
+			"D4WXNS!M%",
+			"DZ$@sip3",
+			"D7f6l6@?bT=qmlc",
+			"DTZ[7QYT",
+			"D7ZE_sZ)S.Y7o",
+			"DKPFbq",
+			"D7u5b\'C)Xmm&D",
+			"D*`+o7HMi]#d#)#r2e",
+			"D)T@H_Yb5K8Yn",
+			"D\'IJ:u%#i3sjg3*",
+			"D$IOW\"",
+			"DQiXgk6M(2iu/#c=r#^SaLS?EIMuT%lmnFTd+90`:1TZa[N\"@a\"oYhjO2LYk%Hm4p0:Z(kS/h\\l=$c_hDEkPOBI77\\Y=36OfDc/^$q\\1:KH`@<4KiJWDrc9\"\"1U3ln",
+			"DXtngH3MZO`\\.M",
+			"D7t:/fQo.@",
+			"DbbLZ9G3-",
+			"D;NX)%I6",
+			"D,%uBq",
+			"D6qJdqG$B\\",
+			"D6;A\'ZDpU1sdZr5t",
+			"D)n6]G8BgUJAoAS7AB",
+			"DH]6(C$Lnd",
+			"Du!+k?9;mN#",
+			"DWFl68s9",
+			"DH]68!Ym!M",
+			"D8\'pFu2e",
+			"Dl9P)",
+			"D)c4JN;\'u@h.UOWN)dgag;%X0EWU",
+			"D7#ff/Zr`TYIiWHD]l",
+		};
+	local function h(h)
+		return g[h - (794194 - 733225)];
+	end;
+	for h, J in ipairs({ { 36872 + -36871, 310152644 % 1416221 }, { 104312 + -104311, 350676 - 350562 }, { 673736 + -673621, -257317 - (-257562) } }) do
+		while J[2537480813 % 13079798] < J[745650 - 745648] do
+			g[J[76888 - 76887]], g[J[-366614 + 366616]], J[1727579980 % 8345797], J[-507934 + 507936] = g[J[-141540 + 141542]], g[J[1752341053 % 7585892]], J[884761 - 884760] + 556690809 % 4489442, J[476249 + -476247] - 475723051 % 8649510;
+		end;
+	end;
+	do
+		local h = table.insert;
+		local J = table.concat;
+		local O = math.floor;
+		local X = string.char;
+		local H = string.len;
+		local s = type;
+		local z = {
+				["]"] = 187765369 % 12517690,
+				F = 1186304191 % 12229940,
+				["@"] = 200498 + -200449,
+				h = -664178 + 664245,
+				q = -382915 - (-382980),
+				H = -382311 - (-382344),
+				["$"] = 109719577 % 954083,
+				["4"] = -120512 - (-120591),
+				f = -716642 + 716666,
+				o = -250310 - (-250339),
+				["%"] = -813457 + 813482,
+				Q = 872751 + -872692,
+				["9"] = 474374 - 474351,
+				W = 835662 - 835626,
+				B = 21120 - 21103,
+				P = 1940664993 % 10721906,
+				V = 1637191227 % 8185956,
+				X = 214561 + -214515,
+				[")"] = 27902 - 27881,
+				_ = 368340 - 368265,
+				A = -631239 - (-631278),
+				["/"] = -897741 - (-897779),
+				[">"] = 2786862797 % 12331251,
+				["+"] = -254496 - (-254554),
+				c = -127692 - (-127775),
+				["0"] = 887250 - 887216,
+				["2"] = 170608 - 170596,
+				s = 115245077 % 1355824,
+				["*"] = 66975800 % 9567964,
+				["."] = -945703 + 945725,
+				["<"] = -23632 - (-23642),
+				Z = 1321609330 % 5873819,
+				e = 48236206 % 6890884,
+				C = 599492588 % 4913873,
+				["\'"] = -636278 - (-636304),
+				[";"] = -841973 - (-842004),
+				R = 727854725 % 8769334,
+				G = 943408 + -943361,
+				l = 31691888 % 833995,
+				D = -270953 - (-271034),
+				d = 245789 - 245733,
+				r = 2351836985 % 14253557,
+				["["] = 1071223940 % 14674300,
+				["#"] = -1024536 - (-1024540),
+				["5"] = -525634 + 525647,
+				O = 673383309 % 7014409,
+				[","] = -753817 + 753818,
+				Y = 78138 + -78103,
+				["-"] = 743475706 % 12188126,
+				p = -984690 - (-984741),
+				[":"] = 193238 + -193176,
+				["\""] = 576358 + -576356,
+				M = -167738 + 167806,
+				m = 230661 + -230620,
+				u = 2070089928 % 15682499,
+				["7"] = -565614 + 565667,
+				["!"] = 3029050870 % 15942373,
+				g = 589809537 % 10347535,
+				["("] = 506417 - 506402,
+				b = -534028 - (-534097),
+				["&"] = 4082501619 % 16595535,
+				I = -273209 + 273217,
+				["?"] = -922131 + 922179,
+				k = 495836 - 495770,
+				["="] = 883052759 % 10901885,
+				U = -875620 - (-875674),
+				a = 868262 - 868185,
+				L = 178152790 % 9376460,
+				["3"] = 952983045 % 5882611,
+				["6"] = 580961511 % 12360882,
+				K = -77662 - (-77690),
+				n = -3058 + 3142,
+				i = -124078 - (-124084),
+				["^"] = 671583 - 671513,
+				["1"] = -179327 - (-179332),
+				j = -674247 + 674290,
+				t = -699641 + 699685,
+				["`"] = 673440 - 673364,
+				J = 1485327373 % 11788312,
+				T = 692022 - 691992,
+				["8"] = -1041906 + 1041922,
+				S = 133687 - 133673,
+				["\\"] = 1209131807 % 10514189,
+				E = 739995 + -739922,
+				N = 236392 - 236328,
+			};
+		local V = string.sub;
+		local P = {
+				["1"] = -704233 - (-704293),
+				X = 354793 - 354760,
+				o = -972137 - (-972177),
+				K = -176852 + 176886,
+				e = -103753 + 103795,
+				["8"] = 148811 - 148781,
+				p = -633490 - (-633544),
+				w = 150986 + -150978,
+				A = 398269 + -398213,
+				l = -846342 + 846361,
+				b = 2149004694 % 10381665,
+				E = 991473 + -991422,
+				M = 313380885 % 1632192,
+				["9"] = -380404 - (-380432),
+				q = 227941 - 227886,
+				N = 244857 + -244832,
+				["+"] = -141135 - (-141153),
+				D = -357540 - (-357598),
+				["5"] = 619193346 % 15876751,
+				k = 621940 - 621918,
+				C = 3975156114 % 15774429,
+				["6"] = 168493 - 168478,
+				x = -961892 - (-961955),
+				S = 25155 + -25096,
+				h = -464406 + 464426,
+				y = -695685 - (-695720),
+				Q = -860179 - (-860223),
+				["0"] = 778808 - 778763,
+				L = 17051948 % 387544,
+				n = 368338 - 368325,
+				G = 428892800 % 13835250,
+				m = 1319248010 % 9559768,
+				W = 62886743 % 598921,
+				Y = 1571044781 % 9133981,
+				R = -225236 + 225263,
+				B = 1184817786 % 12471766,
+				I = -1320 - (-1372),
+				a = 505469249 % 2502323,
+				c = -259415 + 259458,
+				U = 800356 - 800320,
+				Z = 329209 - 329186,
+				["/"] = -652427 + 652456,
+				["4"] = 456157950 % 14254934,
+				V = 701801602 % 15595591,
+				J = 388138758 % 7464206,
+				g = -27392 - (-27409),
+				["2"] = -375349 + 375410,
+				u = 868910 - 868886,
+				H = -201115 + 201120,
+				z = 1040301580 % 4838612,
+				["3"] = 656158 - 656156,
+				O = -660146 - (-660155),
+				F = 2252469312 % 14917015,
+				j = 218110 - 218079,
+				["7"] = 388859 + -388806,
+				r = 969108 - 969097,
+				d = -209595 - (-209605),
+				P = 875236 + -875195,
+				f = -637259 - (-637291),
+				T = 802628 + -802591,
+				t = 1629116474 % 10647820,
+				v = 828460834 % 16244330,
+				s = 2509787119 % 12937047,
+				i = 1193556048 % 5683600,
+			};
+		local E = g;
+		for g = 778774 - 778773, #E, 109505871 % 10950587 do
+			local m = E[g];
+			if s(m) == "string" then
+				local s = V(m, 791382 - 791381, 801391 + -801390);
+				if s == "(" then
+					m = V(m, 349815 - 349813);
+					local s = H(m);
+					local z = {};
+					local a = -86521 - (-86522);
+					local Q = 709997 - 709997;
+					local d = 665457310 % 2931530;
+					while a <= s do
+						local g = V(m, a, a);
+						local J = P[g];
+						if J then
+							Q = Q + J * ((-724746 - (-724810)) ^ (((-678968 + 678971) - d)));
+							d = d + 1312044203 % 9864994;
+							if d == -443681 + 443685 then
+								d = 905367 - 905367;
+								local g = O(Q / (1513913658 % 9119567));
+								local J = O((Q % (9108688 % 1507192)) / (954552 - 954296));
+								local H = Q % (230684 + -230428);
+								h(z, X(g, J, H));
+								Q = 187062 + -187062;
+							end;
+						elseif g == "=" then
+							h(z, X(O(Q / (61099504 % 10172328))));
+							if a >= s or V(m, a + (-640883 - (-640884)), a + 593640009 % 11416154) ~= "=" then
+								h(z, X(O((Q % (152902828 % 670339)) / (-231181 - (-231437)))));
+							end;
+							break;
+						end;
+						a = a + (692990 + -692989);
+					end;
+					E[g] = J(z);
+				elseif s == "D" then
+					m = V(m, -612144 + 612146);
+					local s = H(m);
+					local P = {};
+					local a = 569621 - 569620;
+					while a <= s do
+						local g = (s - a) + (-588161 - (-588162));
+						local J = g >= 107496680 % 477763 and -252841 + 252846 or g;
+						local H = 819549344 % 10783544;
+						local E = J > 481548 + -481547;
+						for g = -52802 - (-52802), -170757 - (-170761), -422110 - (-422111) do
+							local h;
+							if g < J then
+								local J = V(m, a + g, a + g);
+								h = z[J];
+								if not h then
+									E = false;
+									break;
+								end;
+							else
+								h = -323523 + 323607;
+							end;
+							H = H * (557908769 % 9146044) + h;
+						end;
+						if E then
+							local g = O(H / (15864630 - (-912586))) % (695454 + -695198);
+							local s = O(H / (497711560 % 2182658)) % (1103656939 % 12685709);
+							local z = O(H / (1258188096 % 9678368)) % (769852912 % 10692398);
+							local V = H % (-104348 - (-104604));
+							if J == -124094 - (-124099) then
+								h(P, X(g, s, z, V));
+							elseif J == 765794605 % 7735299 then
+								h(P, X(g, s, z));
+							elseif J == 1912164818 % 15803015 then
+								h(P, X(g, s));
+							elseif J == 816775 - 816773 then
+								h(P, X(g));
+							end;
+						end;
+						a = a + J;
+					end;
+					E[g] = J(P);
+				end;
+			end;
+		end;
+	end;
+	return (function(H, g, s, O, V, X, z, d, i, E, Q, Z, D, B, J, w, m, P, a, u, v, A)
+		B, A, d, m, Q, P, i, v, J, Z, D, u, a, w, E = function(g, h)
+				local O = Q(h);
+				local X = function(X, H)
+						return J(g, { X, H }, h, O);
+					end;
+				return X;
+			end, function(g, h)
+				local O = Q(h);
+				local X = function(X)
+						return J(g, { X }, h, O);
+					end;
+				return X;
+			end, function(g)
+				local h, J = 1245579283 % 15377522, g[-867645 - (-867646)];
+				while J do
+					E[J], h = E[J] - 58075777 % 1759872, h + (468893 + -468892);
+					if 685483504 % 3551728 == E[J] then
+						E[J], P[J] = nil, nil;
+					end;
+					J = g[h];
+				end;
+			end, function()
+				a = (525727 - 525726) + a;
+				E[a] = -606984 + 606985;
+				return a;
+			end, function(g)
+				for h = -610359 - (-610360), #g, 755713 + -755712 do
+					E[g[h]] = E[g[h]] + 437328145 % 12148004;
+				end;
+				if X then
+					local J = X(true);
+					local O = s(J);
+					O[h(2297 + 58678)], O[h(-479644 + 540644)], O[h(-240691 + 301750)] = g, d, function()
+							return -1616470 - 787850;
+						end;
+					return J;
+				else
+					return H({}, { [h(-190743 - (-251743))] = d, [h(-283300 - (-344275))] = g, [h(3569823234 % 16603545)] = function()
+							return 324044 + -2728364;
+						end });
+				end;
+			end, {}, function(g)
+				E[g] = E[g] - 2085577759 % 10533221;
+				if -392766 - (-392766) == E[g] then
+					E[g], P[g] = nil, nil;
+				end;
+			end, function(g, h)
+				local O = Q(h);
+				local X = function()
+						return J(g, {}, h, O);
+					end;
+				return X;
+			end, function(J, X, H, s)
+				local p, C, y, n, f, S, a, F, T, k, K, t, x, W, Q, e, r, Z, U, o, Y, j, G, E, l, c, q, R, I, d, L, M, N, V;
+				while J do
+					if -771160 + 9531498 > J then
+						if J < -224466 + 4458930 then
+							if J > 3756030092 % 16687828 then
+								if 4279502 - 887828 > J then
+									if J < 1485433 - (-654531) then
+										if J < -186175 + 1516108 then
+											Z = P[H[-838389 - (-838390)]];
+											M = P[H[2206635887 % 16345451]];
+											q, G = h(194814 + -133797), -555083 + 7632294135341;
+											r = M(q, G);
+											G = 22109577118625 - 826218;
+											d = Z[r];
+											q = h(174570 - 113399);
+											Q = E[d];
+											Z = P[H[-904359 - (-904360)]];
+											M = P[H[911626598 % 8067492]];
+											r = M(q, G);
+											d = Z[r];
+											a = Q[d];
+											d = P[H[102485353 % 8540446]];
+											Z = P[H[885787163 % 6025763]];
+											r, q = h(-1020434 + 1081467), 103781 + 18200015293366;
+											M = Z(r, q);
+											Q = d[M];
+											V = a[Q];
+											M = h(-288252 + 349361);
+											Q = P[H[1659753173 % 14308217]];
+											r = 185622 + 175535352635;
+											d = P[H[2401841522 % 14212080]];
+											Z = d(M, r);
+											a = Q[Z];
+											J = V[a];
+											a = m();
+											P[a] = J;
+											d = P[a];
+											Q = not d;
+											J, V = Q and -256112 + 9239903 or 911467867 % 14186483, Q;
+										elseif -604510 + 2156408 > J then
+											V, J = { a }, g[h(-275753 + 336881)];
+										elseif -190456 + 2114797 > J then
+											E = h(691135 + -630083);
+											V = g[E];
+											a = P[H[78980032 % 8775559]];
+											Q = P[H[1791666683 % 13888889]];
+											Z, M = h(856118 + -795022), 13425185652409 - (-121266);
+											d = Q(Z, M);
+											E = a[d];
+											J = V[E];
+											E = 218600 + -218599;
+											V = J(E);
+											V = h(495545 + -434514);
+											J = g[V];
+											E = u(722935660 % 5219329, {
+													H[522333508 % 3326965],
+													H[308074 - 308070],
+													H[633759 + -633758],
+													H[284776 + -284774],
+													H[1013776755 % 4407725],
+												});
+											V = J(E);
+											J = 1510432 - 1012398;
+										else
+											J = 15522554 - (-165326);
+										end;
+									else
+										if J < 715634017 % 10188614 then
+											V, E = h(255112397 % 1735043), X[596257 - 596256];
+											J = g[V];
+											M, Z = 51115 + 23359008727762, h(91896 - 30754);
+											V = J();
+											a = P[H[612663240 % 2698957]];
+											Q = P[H[-662164 - (-662166)]];
+											d = Q(Z, M);
+											J = a[d];
+											a = E;
+											V[J] = a;
+											J = not E;
+											J = J and 453094 + 7908844 or 2752494224 % 20511470;
+										elseif J < 3630886 - 820985 then
+											V = P[H[539007 - 539006]];
+											E = V();
+											J = not E;
+											J = J and 607501 + 12377107 or 3533144031 % 17168523;
+										elseif J < 1877931319 % 12498869 then
+											N = P[H[2437190885 % 13465143]];
+											G, T = h(-106857 - (-167912)), h(1703422929 % 16069451);
+											R = P[H[812694 + -812691]];
+											L, G = 30927667730939 - 860602, Z[G];
+											t = R(T, L);
+											J, L = 2335088020 % 13085669, 30990057909114 - (-658660);
+											I = N[t];
+											G = G(Z, I);
+											N = P[H[461199164 % 2520214]];
+											T = h(-526640 + 587631);
+											R = P[H[1313863289 % 13977269]];
+											t = R(T, L);
+											I = N[t];
+											q = G[I];
+											G = 12619469 - 993888 > 3327110211 % 15810980;
+											r = q == G;
+											M = r;
+										else
+											r, d, G, J = nil, nil, q, 1767791 - 426565;
+											Q[a] = G;
+											M, q = nil, nil;
+										end;
+									end;
+								else
+									if J > 805599490 % 15124113 then
+										if -60698 + 4185215 > J then
+											Q = h(38273635 % 460391);
+											J = P[H[685629 + -685628]];
+											V, q = h(1593553112 % 11382085), -853620 + 4470345223829;
+											a = g[Q];
+											r, V = h(-551789 + 612902), J[V];
+											d = P[H[-946604 - (-946606)]];
+											Z = P[H[935004 + -935001]];
+											M = Z(r, q);
+											Q = d[M];
+											E = a[Q];
+											d, I, G, Q = -903816 + 903816, -651166 + 35037823070041, h(658077 + -597014), 723586 - 723586;
+											a = E(Q, d);
+											d = P[H[118238 + -118234]];
+											M = P[H[461241 + -461239]];
+											r = P[H[814168666 % 9809261]];
+											q = r(G, I);
+											Z = M[q];
+											Q = d[Z];
+											Z = P[H[45270876 % 4115534]];
+											q, G = h(1643089678 % 7051625), -172367 + 20068109108687;
+											M = P[H[2055995915 % 15117617]];
+											r = M(q, G);
+											d = Z[r];
+											E = Q[d];
+											V = V(J, a, E);
+											E = h(2019358037 % 9392079);
+											V = g[E];
+											a = P[H[637010 - 637008]];
+											Q = P[H[1773785148 % 12233001]];
+											M, G, Z = 11796201389383 % 3932067371792, h(975184 - 914185), h(2097072801 % 11335199);
+											d = Q(Z, M);
+											E = a[d];
+											r = h(-305459 - (-366431));
+											J = V[E];
+											E, Q, q = -594615 + 594616, h(-348939 + 410121), 15333179909352 - (-505596);
+											V = J(E);
+											J = P[H[-913172 - (-913173)]];
+											a = g[Q];
+											d = P[H[596061322 % 7545080]];
+											Z = P[H[1034176 - 1034173]];
+											I = 24047945727373 - (-1011249);
+											M = Z(r, q);
+											Q = d[M];
+											V = h(2312542609 % 11738485);
+											E = a[Q];
+											d, Q = 505253 - 505253, 602056 + -602056;
+											a = E(Q, d);
+											d = P[H[-44052 + 44056]];
+											M = P[H[267886 - 267884]];
+											r = P[H[-37551 - (-37554)]];
+											q = r(G, I);
+											Z = M[q];
+											V = J[V];
+											Q = d[Z];
+											q = h(856731516 % 3773879);
+											Z = P[H[1528499898 % 7680904]];
+											M = P[H[-523912 + 523915]];
+											G = 29672771542860 - 780627;
+											r = M(q, G);
+											d = Z[r];
+											E = Q[d];
+											V = V(J, a, E);
+											V, J = {}, g[h(604590 + -543469)];
+										elseif 2637940758 % 20416780 > J then
+											J = P[H[861455 + -861454]];
+											q = -380704 + 32549088365140;
+											a = P[H[-670402 + 670404]];
+											Z = h(452819 - 391613);
+											Q = P[H[1156114515 % 4587756]];
+											M = 30959802460052 - (-37052);
+											d = Q(Z, M);
+											E = a[d];
+											V, Q, r = h(2135880416 % 15476952), h(1938587876 % 7723214), h(82508 + -21305);
+											V = J[V];
+											V = V(J, E);
+											J = h(-698982 + 760003);
+											a = g[Q];
+											d = P[H[325383 - 325381]];
+											Z = P[H[883078 - 883075]];
+											J = V[J];
+											M = Z(r, q);
+											Q = d[M];
+											E = a[Q];
+											Q = P[H[1823809480 % 8215358]];
+											a = { E(Q) };
+											J = J(V, O(a));
+											V, J = {}, g[h(910485703 % 9583416)];
+										else
+											Z = 12076156343087 - 261432;
+											J = P[H[112231425 % 1753616]];
+											E = P[H[-18490 - (-18492)]];
+											a = P[H[263686504 % 4975217]];
+											d = h(-1001680 + 1062718);
+											Q = a(d, Z);
+											Z = 5011193231623 - 290794;
+											V = E[Q];
+											E = -57917 + 14634421 <= 6949190 - 450836;
+											J[V] = E;
+											J = P[H[318471 + -318470]];
+											E = P[H[-369545 + 369547]];
+											a = P[H[283688247 % 1751162]];
+											d = h(-1010140 + 1071196);
+											Q = a(d, Z);
+											V = E[Q];
+											Z, E = 23110631602544 - (-77977), 156376 + -56376;
+											J[V] = E;
+											d = h(867587 - 806499);
+											J = P[H[2231782070 % 8821273]];
+											E = P[H[3239119544 % 15207134]];
+											a = P[H[-536393 - (-536396)]];
+											Q = a(d, Z);
+											d, Z = h(3139758992 % 13710471), 27409336794006 - 297403;
+											V = E[Q];
+											E = 937936352 % 8016550;
+											J[V] = E;
+											J = P[H[-388226 + 388227]];
+											E = P[H[-771279 + 771281]];
+											a = P[H[600428 - 600425]];
+											Q = a(d, Z);
+											V = E[Q];
+											E = 924065 + -924065;
+											J[V] = E;
+											J = P[H[-519177 - (-519178)]];
+											E = P[H[713145474 % 6857168]];
+											d = h(1722645274 % 10073592);
+											a = P[H[665850975 % 8761197]];
+											Z = -207471 + 29059139886922;
+											Q = a(d, Z);
+											V = E[Q];
+											E = 2907655740 % 16153643;
+											J[V] = E;
+											V = h(-1047242 + 1108455);
+											J = g[V];
+											Q = P[H[-558072 - (-558073)]];
+											Z = h(959251 - 898281);
+											Z = Q[Z];
+											d = { Z(Q) };
+											Q = { J(O(d)) };
+											J, E, a, V = -935674 + 11073686, Q[944168 + -944166], Q[2001964203 % 7850840], Q[19489511 % 9744755];
+											Q = V;
+										end;
+									else
+										if -688334 + 4289500 > J then
+											Z = P[a];
+											N = 26654315694146 - (-403513);
+											r = P[H[593459609 % 10597493]];
+											I = h(527347587 % 4184814);
+											q = P[H[435866 + -435864]];
+											G = q(I, N);
+											M = r[G];
+											J = 3416889327 % 17749508;
+											d = Z[M];
+											Q = not d;
+											V = Q;
+										elseif J < 750422 + 3050674 then
+											I = P[r];
+											L, W = h(-436957 + 498081), 389497733498 - 131269;
+											R = P[Q];
+											t = P[a];
+											T = t(L, W);
+											N = R[T];
+											J = I[N];
+											I = h(1097215 - 1036122);
+											I = J[I];
+											I = I(J);
+											J = -1012110 + 13013417;
+										elseif 3245096 - (-699933) > J then
+											J = V and 12428022 - (-1014893) or 33871517 % 1550137;
+										else
+											V = P[H[836471 - 836468]];
+											J = not V;
+											J = J and 3486889834 % 16252881 or 1110850585 % 17383535;
+										end;
+									end;
+								end;
+							else
+								if J > 986895 + -442086 then
+									if J < 90729 - (-726384) then
+										if 2703901273 % 15018274 > J then
+											N, Z = -453526 - (-453527), 787380 + 35184371301452;
+											R, r, J = N, 764278 - 764023, {};
+											P[H[-917019 - (-917021)]] = J;
+											V = P[H[86434802 % 7857709]];
+											d = V;
+											V = a % Z;
+											N = -683412 + 683412;
+											P[H[-496931 - (-496935)]] = V;
+											M = a % r;
+											J, r = 1410315100 % 16071860, -785621 - (-785623);
+											Z = M + r;
+											t, G = R < N, 740633959 % 3336189;
+											P[H[1266598253 % 13619336]] = Z;
+											M = #E;
+											I, q, r = M, h(464898297 % 2611445), h(-206558 - (-267645));
+											Q[a] = r;
+											r = 3104106448 % 15756885;
+											N = G - R;
+										elseif J < 614487 - (-43681) then
+											J = r;
+											J = V and 5872018 - 996180 or 4937891 - 657962;
+										elseif 11397 + 678295 > J then
+											d, M = a(Q, d);
+											J = d and 707070 + 11164874 or 11363349 - 397051;
+										else
+											J = d;
+											J = a and 13890267 - (-806872) or 544046256 % 5664744;
+										end;
+									else
+										if 335430825 % 10786784 > J then
+											N, W, Y = h(297426 + -236350), 311123 + 18709799559861, h(651119 + -589911);
+											I = g[N];
+											N = I(M);
+											L, J = h(-642455 - (-703500)), 1200894104 % 8109740;
+											R = P[H[849198 + -849197]];
+											t = P[H[-422018 - (-422020)]];
+											T = t(L, W);
+											o = 55437090003359 % 659965503588;
+											I = R[T];
+											G = N[I];
+											W = P[H[742179 - 742175]];
+											k = P[H[217538 + -217537]];
+											f = P[H[1021420613 % 6424029]];
+											U = f(Y, o);
+											j = k[U];
+											Y = 16870362700148 - (-935227);
+											L = W[j];
+											j = P[H[-835214 + 835215]];
+											U = h(280065 + -218915);
+											k = P[H[736037 + -736035]];
+											f = k(U, Y);
+											W = j[f];
+											U = 925464 + 29064319292870;
+											T = L[W];
+											W = P[H[-148383 + 148384]];
+											f = h(-31741 + 92884);
+											j = P[H[893140 - 893138]];
+											k = j(f, U);
+											L = W[k];
+											f = 16334429880248 - 516610;
+											t = T[L];
+											L = P[H[898432755 % 6153649]];
+											W = P[H[-1044759 - (-1044761)]];
+											k = h(-394515 - (-455724));
+											j = W(k, f);
+											T = L[j];
+											k, j = -227494 + 14814290351000, h(-515542 - (-576715));
+											R = t[T];
+											T = P[H[1333982673 % 15158894]];
+											L = P[H[258126 + -258124]];
+											W = L(j, k);
+											t = T[W];
+											N = R[t];
+											t = P[H[129352 - 129351]];
+											j = 30021855300773 - (-338423);
+											T = P[H[586262 + -586260]];
+											W = h(-1000349 + 1061489);
+											L = T(W, j);
+											R = t[L];
+											I = N[R];
+											q = G == I;
+											V = q;
+										elseif 223703866 % 3532314 > J then
+											N = P[H[550735 + -550733]];
+											q, L = J, 5849491663872 - 909661;
+											R = P[H[604854 - 604851]];
+											T, G = h(98254 + -37283), h(-264921 + 326021);
+											G = Z[G];
+											t = R(T, L);
+											I = N[t];
+											G = G(Z, I);
+											J, r = G and 891249865 % 27422068 or 573669 - 311763, G;
+										elseif J < 2031132 - 834800 then
+											V, I = h(763410651 % 3934792), -197698 + 33201125195942;
+											J = g[V];
+											M = P[H[352007 - 352004]];
+											r = P[H[-389951 - (-389955)]];
+											G, d = h(1021575915 % 12160891), h(-183511 - (-244674));
+											q = r(G, I);
+											G, d, I = h(-799363 + 860554), E[d], 18888865726376 - 433485;
+											Z = M[q];
+											d = d(E, Z);
+											M = P[H[-896677 - (-896680)]];
+											r = P[H[-280557 + 280561]];
+											q = r(G, I);
+											Z = M[q];
+											G, q = 1033833 + 5370167133019, h(-584846 + 645981);
+											Q = d[Z];
+											Z = P[H[527122743 % 6201444]];
+											M = P[H[1708817643 % 13455257]];
+											r = M(q, G);
+											d = Z[r];
+											a = Q[d];
+											V = J(a);
+											J = 5491408 - 510716;
+										else
+											R = #d;
+											V, L = -353327 - (-353328), -196429 - (-196430);
+											J = N(V, R);
+											R = J;
+											J = r(d, R);
+											t = J;
+											J = P[M];
+											T = t - L;
+											V = Z(T);
+											J[t] = V;
+											R, t, T = nil, nil, 1369019967 % 9313061;
+											V = #d;
+											J = V == T;
+											J = J and 428528 + 6969581 or 2739505629 % 10866217;
+										end;
+									end;
+								else
+									if J < -276039 + 538701 then
+										if -840569 - (-1001519) > J then
+											J = P[H[-263741 + 263742]];
+											E, a, Q = X[41930494 % 346533], X[285401162 % 2942280], J;
+											J = Q[a];
+											J = J and 10780231 - 229207 or -513006 + 1084329;
+										elseif J < -664961 - (-911330) then
+											N, M = 565242 + 4544739240010, h(436204 - 375152);
+											Z = g[M];
+											r = P[H[-72343 - (-72344)]];
+											q = P[H[796409 - 796407]];
+											I, V = h(759036 + -697922), {};
+											G = q(I, N);
+											M = r[G];
+											d = Z[M];
+											I, E = h(-255693 + 316849), nil;
+											M = v(7546621 - 182948, {
+													H[826172461 % 13769541],
+													H[-388015 - (-388017)],
+													H[-30054 - (-30060)],
+													H[304610 + -304606],
+													H[1000060 - 1000055],
+												});
+											Z = d(M);
+											N, M = 33703155951178 - 534780, h(1015872 + -954820);
+											Z = g[M];
+											r = P[H[-413104 - (-413105)]];
+											q = P[H[69260302 % 1871900]];
+											G = q(I, N);
+											M = r[G];
+											d = Z[M];
+											M = w(343403 + 9959469, {
+													H[-640005 + 640006],
+													H[1242711893 % 7267321],
+													H[325069 - 325065],
+													Q,
+													H[-446328 - (-446335)],
+													H[-182627 + 182635],
+													H[452801 + -452795],
+													H[654658481 % 12589586],
+												});
+											Z = d(M);
+											J = g[h(167149126 % 1092079)];
+											Q = i(Q);
+										elseif J < 955773110 % 9014256 then
+											T = h(1635610093 % 8653699);
+											N = P[H[-618058 + 618060]];
+											R = P[H[20849 + -20846]];
+											L, G, J = 29448636776268 - (-505413), h(3684689228 % 16597424), 14090784 - 347095;
+											t = R(T, L);
+											G = Z[G];
+											I = N[t];
+											G = G(Z, I);
+											r = G;
+										else
+											d, t = a, 17599029961318 - (-376221);
+											G = P[H[216999 + -216997]];
+											R = h(999723664 % 8127338);
+											I = P[H[578244 - 578241]];
+											r = h(546597 - 485497);
+											N = I(R, t);
+											r = Z[r];
+											q = G[N];
+											r = r(Z, q);
+											M, J = r, r and 637466550 % 8759111 or 1715652 - 553203;
+										end;
+									else
+										if 805728 + -542289 > J then
+											V = M;
+											M = nil;
+											P[H[498733 - 498728]] = V;
+											Z, J = nil, 656710 + 1429402;
+										elseif J < 337523 - (-43292) then
+											d = h(663300 - 602248);
+											V = g[d];
+											G, q = 24806989674582 - 674615, h(107836845 % 570242);
+											Z = P[H[-68082 + 68083]];
+											M = P[H[1976192033 % 8338363]];
+											r = M(q, G);
+											d = Z[r];
+											J = V[d];
+											d = -760994 + 760996;
+											V = J(d);
+											J = 443392433 % 9101764;
+										elseif J < -41334 + 549499 then
+											E, M = h(-306391 - (-367467)), 26857016364145 - (-713833);
+											V = g[E];
+											E = V();
+											a = P[H[940264651 % 12054675]];
+											Q = P[H[2719245258 % 14940908]];
+											Z = h(179200206 % 5428461);
+											d = Q(Z, M);
+											V = a[d];
+											J = E[V];
+											J = J and 2628987 - 866416 or 5766708 - (-575268);
+										else
+											J, V = g[h(946472 - 885474)], {};
+										end;
+									end;
+								end;
+							end;
+						else
+							if J < 6604478 - 272061 then
+								if J < 5607553 - 730309 then
+									if J < 147859 + 4605217 then
+										if 4671400 - 257590 > J then
+											J, M, Z = 1485872384 % 21159576, nil, nil;
+										elseif J < 1955434397 % 14136326 then
+											V, J = {}, g[h(-523629 - (-584765))];
+										elseif 413240555 % 8337591 > J then
+											q = P[H[655584 - 655583]];
+											R, J = -828728 + 15134584750271, h(753739 + -692684);
+											G = P[H[1980259702 % 9253550]];
+											J, N = M[J], h(133428245 % 4302164);
+											I = G(N, R);
+											r = q[I];
+											q = 3036458373 % 16250107 >= 66195 + 1258205;
+											J = J(M, r, q);
+											r = J;
+											J = r and 3202144231 % 22474962 or 204670 + 8730396;
+										else
+											d, M = a(Q, d);
+											J = d and 3794923529 % 15079328 or 1214238 - (-871874);
+										end;
+									else
+										if J < 3875424 - (-933900) then
+											J = nil;
+											V = { J };
+											J = g[h(-180195 + 241246)];
+										elseif J < 197761796 % 6890397 then
+											J = -280492 + 7891108;
+											a = i(a);
+										elseif 1198130427 % 7145324 > J then
+											J, V = g[h(33872 + 27124)], { Z };
+										else
+											t, G = h(728257 + -667142), h(694827 - 633748);
+											q = g[G];
+											G = q(M);
+											I = P[H[496065 + -496064]];
+											T = -951897 + 14263016644682;
+											N = P[H[3707402624 % 16049362]];
+											R = N(t, T);
+											q = I[R];
+											t = 9571148091754 - (-655358);
+											r = G[q];
+											G = P[H[-645859 - (-645860)]];
+											R = h(504679899 % 6307735);
+											I = P[H[717456 + -717454]];
+											N = I(R, t);
+											q = G[N];
+											V = r == q;
+											J = V and 649550966 % 3753108 or 5207571284 % 20877738;
+										end;
+									end;
+								else
+									if -608583 + 6308387 > J then
+										if J < 5210292 - 280621 then
+											a, Z = Q(E, a);
+											J = a and 137921 + 10959315 or 10347553 - 1028022;
+										elseif J < 1706164724 % 20012132 then
+											r, a, M = 465586 + 14351181791080, h(753919 - 692867), h(694870 - 633675);
+											V = g[a];
+											Q = P[H[365070240 % 2483471]];
+											d = P[H[-882456 + 882460]];
+											Z = d(M, r);
+											a = Q[Z];
+											J = V[a];
+											a = -493335 - (-493338);
+											V = J(a);
+											a = P[H[840933 + -840928]];
+											V, J = a, a and 5590473979 % 22241331 or 2493746790 % 16035699;
+										elseif J < 381036420 % 22094878 then
+											Z, M, J = nil, nil, 1504625 - 840873;
+										else
+											J = P[H[111059 - 111058]];
+											q, r, V = 13161962507074 - 422737, h(-850412 + 911456), h(-788337 - (-849502));
+											a = P[H[-385322 + 385326]];
+											d = P[H[95626090 % 1039414]];
+											Z = P[H[138430798 % 995905]];
+											M = Z(r, q);
+											Q = d[M];
+											V = J[V];
+											E = a[Q];
+											V = V(J, E);
+											J = 3916353 - (-631338);
+										end;
+									else
+										if J < 540522509 % 21384654 then
+											J = M and 4123985 - (-722815) or 4231935777 % 16881184;
+										elseif 881229 + 5217152 > J then
+											V, t = h(3012935245 % 12986526), 25059768026206 - (-354615);
+											J = g[V];
+											Z = P[H[-252634 + 252635]];
+											q, R, I, G = h(-325239 - (-386215)), 712805 + 23224030317017, 36524 + 17544109461821, 29941231747341 - 1034903;
+											M = P[H[-809997 + 809999]];
+											r = M(q, G);
+											N = -391622 + 18444108913490;
+											d = Z[r];
+											M = P[H[151062 + -151061]];
+											r = P[H[158614 + -158612]];
+											G = h(146464494 % 898180);
+											q = r(G, I);
+											Z = M[q];
+											r = P[H[-447353 + 447354]];
+											I = h(425834 - 364787);
+											q = P[H[1297454154 % 6687908]];
+											G = q(I, N);
+											M = r[G];
+											q = P[H[565155 + -565154]];
+											G = P[H[2216515502 % 8866062]];
+											N = h(2074230603 % 9737885);
+											I = G(N, R);
+											r = q[I];
+											G = P[H[-195706 + 195707]];
+											R = h(-828342 - (-889379));
+											I = P[H[1466963126 % 9911913]];
+											N = I(R, t);
+											q = G[N];
+											Q = {
+													d,
+													Z,
+													M,
+													r,
+													q,
+												};
+											d = { J(Q) };
+											V = d[832094 + -832093];
+											Q, E, a, J = V, d[3203047682 % 16682540], d[18404 + -18401], 294490043 % 10343264;
+										elseif J < 572194 + 5700926 then
+											V, J = d, Z;
+											J = 16451054 - 93062;
+										else
+											E = P[H[-460784 - (-460785)]];
+											J, V = E and 5770756594 % 26900534 or 13077580 - 863160, E;
+										end;
+									end;
+								end;
+							else
+								if -982263 + 8428846 > J then
+									if 987221 + 5736625 > J then
+										if 1866304604 % 8016723 > J then
+											V, J = {}, g[h(142927943 % 876483)];
+										elseif 20333081 % 6905426 > J then
+											J, Q = 9247193 - 499817, nil;
+										elseif 7168673 - 581757 > J then
+											r = P[H[8153 + -8152]];
+											q = P[H[835801 - 835799]];
+											N, I = 315718 + 6598246070970, h(436777085 % 1932372);
+											G = q(I, N);
+											M = r[G];
+											Z = Q[M];
+											r = P[H[1645437623 % 15095758]];
+											I = h(138706 + -77679);
+											q = P[H[2831781942 % 12365860]];
+											N = 26889987323837 - 165588;
+											G = q(I, N);
+											M = r[G];
+											d = Z[M];
+											M = P[H[478849 + -478848]];
+											r = P[H[1663632184 % 13099466]];
+											G, I = h(3254132114 % 15422137), 16411623816748 - 745554;
+											q = r(G, I);
+											Z = M[q];
+											G = 262523 + 8616747765297;
+											V = d[Z];
+											Z = P[H[-857785 - (-857786)]];
+											M = P[H[467689 + -467687]];
+											q = h(818063 + -756986);
+											r = M(q, G);
+											d = Z[r];
+											J = V[d];
+											V = P[H[1079376707 % 4818646]];
+											Z = h(-407684 - (-468766));
+											Z, d = V[Z], J;
+											Z = Z(V, d);
+											V = -796238 + 796308;
+											J = Z > V;
+											J = J and 16627744 - (-16591) or 537938 + 10133100;
+										else
+											G = P[H[-338711 + 338712]];
+											t = 24951937910031 - (-682068);
+											I = P[H[275018 - 275016]];
+											R = h(365763520 % 13544536);
+											N = I(R, t);
+											q = G[N];
+											r = M[q];
+											G = P[H[1166569376 % 4964125]];
+											I = P[H[80170 - 80168]];
+											t, R = 13856579320980 - 238432, h(1212826380 % 11774420);
+											N = I(R, t);
+											q = G[N];
+											J = r == q;
+											J = J and 15370775 - (-585891) or 9478 + 5276839;
+										end;
+									else
+										if J < 7532325 - 464557 then
+											J = M and 16878833 - 421413 or 10344633 - (-216696);
+										elseif 6908091 - (-436235) > J then
+											N, I = -929891 + 12589245695817, h(-608763 - (-669965));
+											r = P[H[394088 + -394087]];
+											q = P[H[1773780572 % 9692790]];
+											Q = J;
+											G = q(I, N);
+											M = r[G];
+											Z = h(597222 - 536167);
+											Z = E[Z];
+											Z = Z(E, M);
+											d = not Z;
+											J, a = d and 1460547446 % 14953828 or 549424 + 13507285, d;
+										elseif J < -70213 + 7451104 then
+											J = 219662344 % 1673010;
+										else
+											J, r = {}, nil;
+											T = m();
+											N = nil;
+											t = m();
+											R = m();
+											N = 4456777733769 - (-848274);
+											P[R] = J;
+											d = nil;
+											J = B(1506717971 % 16072774, {
+													R,
+													q,
+													I,
+													G,
+												});
+											L = {};
+											P[t] = J;
+											J, U = {}, nil;
+											P[T] = J;
+											V = h(71921 + -10770);
+											J = g[V];
+											k = P[T];
+											f, d, j = h(1078375 - 1017340), h(90437 + -29307), h(869747 - 808772);
+											W = { [j] = k, [f] = U };
+											V = J(L, W);
+											Z = nil;
+											P[Q] = V;
+											J = u(246445430 % 4247489, {
+													T,
+													R,
+													M,
+													q,
+													I,
+													t,
+												});
+											t = i(t);
+											P[a] = J;
+											M = i(M);
+											T = i(T);
+											q = i(q);
+											G = i(G);
+											G = h(786499 - 725295);
+											J = g[d];
+											R = i(R);
+											I = i(I);
+											d, R = h(745945585 % 12030394), 991160 + 9490216726923;
+											M = P[Q];
+											I = 16465522931114 - (-1009737);
+											r = P[a];
+											q = r(G, I);
+											Z = M[q];
+											t, d, I, L = 857720 + 28274276211958, J[d], h(-536133 + 597206), h(887914 + -826857);
+											d = d(J, Z);
+											Z = m();
+											P[Z] = d;
+											d = h(-72328 + 133458);
+											J = g[d];
+											r = P[Q];
+											q = P[a];
+											G = q(I, N);
+											W = 3056368524017 - 218466;
+											M = r[G];
+											d = h(759928 - 698771);
+											d = J[d];
+											d = d(J, M);
+											M = h(-228068 + 289198);
+											N = h(1444134065 % 11934487);
+											J = g[M];
+											q = P[Q];
+											G = P[a];
+											I = G(N, R);
+											r = q[I];
+											M = h(1062773857 % 6072644);
+											M = J[M];
+											M = M(J, r);
+											r = m();
+											P[r] = M;
+											M = h(-363393 - (-424523));
+											J = g[M];
+											G = P[Q];
+											R = h(717891 - 656875);
+											I = P[a];
+											N = I(R, t);
+											M = h(-962949 + 1024106);
+											q = G[N];
+											M, t = J[M], h(723703 + -662493);
+											M = M(J, q);
+											q = m();
+											P[q] = M;
+											M = h(-203878 + 265008);
+											J = g[M];
+											I = P[Q];
+											N = P[a];
+											T = 13560966354283 - (-328511);
+											R = N(t, T);
+											G = I[R];
+											T, M = 575922 + 1004579928097, h(-493632 + 554789);
+											M = J[M];
+											M = M(J, G);
+											G = m();
+											t = h(958962 + -897943);
+											P[G] = M;
+											I = P[Q];
+											N = P[a];
+											R = N(t, T);
+											M = I[R];
+											J = d[M];
+											M = m();
+											P[M] = J;
+											I = P[M];
+											R = P[Q];
+											t = P[a];
+											T = t(L, W);
+											L = h(819772 + -758678);
+											N = R[T];
+											J = I[N];
+											W = 13624527042856 - 680032;
+											N = B(-69489 + 4155247, {
+													Z,
+													Q,
+													a,
+													r,
+												});
+											I = h(-473342 + 534521);
+											I = J[I];
+											I = I(J, N);
+											J = P[r];
+											R = P[Q];
+											I = h(960838 - 899783);
+											t = P[a];
+											T = t(L, W);
+											I = J[I];
+											N = R[T];
+											I = I(J, N);
+											J = I and 4124458 - 455081 or 11052052 - (-949255);
+										end;
+									end;
+								else
+									if 9170270 - 882579 > J then
+										if -213408 + 7766245 > J then
+											a = P[H[-146303 + 146304]];
+											E = #a;
+											Q = P[H[203925 - 203924]];
+											a = Q[E];
+											d = nil;
+											Q = P[H[14240060 % 14240059]];
+											J = g[h(-42741 + 103909)];
+											Q[E] = d;
+											V = { a };
+										elseif 470000693 % 8721612 > J then
+											E, J = nil, -550513 + 10292384;
+										elseif 1179685645 % 10368398 > J then
+											Q = P[H[1086726281 % 14299030]];
+											J = 51080 + 8162365;
+											d = Q();
+											a = not d;
+											V = a;
+										else
+											J = V and 3872987632 % 17936797 or 632658 + 9962899;
+										end;
+									else
+										if 734630758 % 19624157 > J then
+											J, V = g[h(-243636 - (-304651))], {};
+										elseif 93520 + 8636148 > J then
+											a = h(412404101 % 8415162);
+											a = E[a];
+											d = P[H[643463803 % 11490425]];
+											Z = P[H[565856622 % 3581371]];
+											q, r = -114132 + 11490220167866, h(2670567577 % 13352533);
+											M = Z(r, q);
+											Q = d[M];
+											a = a(E, Q);
+											V, J = a, -944333 + 13451813;
+										else
+											J = 1261432545 % 5129053;
+										end;
+									end;
+								end;
+							end;
+						end;
+					else
+						if -270814 + 12259604 > J then
+							if J < 1826517621 % 25224114 then
+								if J < 594800 + 9091961 then
+									if -796350 + 9963376 > J then
+										if J < 3867779783 % 20526200 then
+											J = 12083055 - (-86580) >= 403001 + 2829752;
+											P[H[6285 + -6282]] = J;
+											r, a = 9147767 - 471388 >= -492459 + 6104707, h(464701683 % 3118393);
+											V = g[a];
+											M = h(222371 - 161190);
+											Z = g[M];
+											M = { Z(r) };
+											Z = { V(O(M)) };
+											J, Q, d, a = 5711516 - 1009452, Z[690809954 % 6167946], Z[456871 - 456868], Z[318722 + -318721];
+										elseif 5158149920 % 22485548 > J then
+											J, r = 360546 + 9271106, nil;
+										elseif 4203688980 % 20166778 > J then
+											J = V and -881950 + 17190720 or 12325763 - (-949064);
+										else
+											J = 1294153962 % 20474191;
+										end;
+									else
+										if J < 920753935 % 14239302 then
+											E = h(73368 - 12264);
+											J = g[E];
+											E = J();
+											r = h(484001 + -422975);
+											a = h(86920918 % 1809579);
+											J = g[a];
+											Z = P[H[240390 - 240387]];
+											r = Z[r];
+											M = { r(Z) };
+											Z = { J(O(M)) };
+											J, a, Q, d = 86846606 % 14363809, Z[182771473 % 11423217], Z[83022674 % 747952], Z[684989913 % 6919090];
+										elseif 10500778 - 918838 > J then
+											Z, R = J, 13600720770116 - (-541817);
+											q = P[H[292535 - 292534]];
+											G = P[H[844158196 % 3488257]];
+											N = h(922900 + -861915);
+											I = G(N, R);
+											r = q[I];
+											M = Q[r];
+											J, d = M and 11936773 - 63813 or 5901779 - (-321603), M;
+										elseif 2511280614 % 9810438 > J then
+											a = P[H[-178087 - (-178089)]];
+											Q = 3187 - 2958;
+											E = a * Q;
+											a = 13633125629462 - 304459;
+											V = E + a;
+											E = 900136 + 35184371188696;
+											J = V % E;
+											P[H[601049 + -601047]] = J;
+											J = 11653881 - (-784753);
+										else
+											Z, M, J, d = nil, nil, 4429485 - (-449166), nil;
+										end;
+									end;
+								else
+									if J < 9366469 - (-652696) then
+										if J < 1306081610 % 11472009 then
+											E = h(1144684376 % 7630822);
+											V = g[E];
+											E = V();
+											Z = h(4791 + 56355);
+											a = P[H[146349953 % 1143359]];
+											M = -403461 + 207652120677;
+											Q = P[H[169290 + -169288]];
+											d = Q(Z, M);
+											V = a[d];
+											J = E[V];
+											J = J and 6510808991 % 25885142 or 800344576 % 12118580;
+										elseif 503477 + 9262963 > J then
+											a, Z = Q(E, a);
+											J = a and 725376 + 14161618 or 1553493009 % 7704920;
+										elseif 10288198 - 389315 > J then
+											J, V = g[h(-283690 - (-344680))], {};
+										else
+											I = h(1084484328 % 11179621);
+											G = g[I];
+											I = G(M);
+											N = P[H[-525181 + 525182]];
+											Z = d;
+											R = P[H[195499 - 195497]];
+											T, r, L = h(205184 - 143985), J, 153131 + 9020976429629;
+											t = R(T, L);
+											G = N[t];
+											q = I == G;
+											V, J = q, q and 1758571 - 839977 or -50040 + 702624;
+										end;
+									else
+										if 611689406 % 17188781 > J then
+											V, J = a, Q;
+											J = 423332 + 3509483;
+										elseif 10298923 - 93724 > J then
+											a, Z = Q(E, a);
+											J = a and 428736 - 166693 or 6470162870 % 25738555;
+										elseif 1720482874 % 14133845 > J then
+											R, W = T + R, not L;
+											V = t >= R;
+											V = W and V;
+											W = t <= R;
+											W = L and W;
+											V = W or V;
+											W = 11505243 - 1045288;
+											J = V and W;
+											V = 12785535 - 509372;
+											J = J or V;
+										else
+											J = 8739963 - (-1001908);
+										end;
+									end;
+								end;
+							else
+								if J < -241416 + 11074378 then
+									if 1873648044 % 15024871 > J then
+										if 9604466 - (-901023) > J then
+											W = R;
+											J = W;
+											d[W] = J;
+											W, J = nil, 10288851 - 16464;
+										elseif 29661 + 10523010 > J then
+											J, V = g[h(-643501 + 704488)], { a };
+										elseif 1624997840 % 14414643 > J then
+											J = P[H[429699 - 429691]];
+											V = J();
+											Q = V;
+											V, J = Q, Q and 2279529522 % 17873794 or 1034337696 % 18851476;
+										else
+											d, J, Z = nil, 68549 + 10069463, nil;
+										end;
+									else
+										if 876100 + 9705054 > J then
+											J = P[H[1007344 + -1007343]];
+											V = J();
+											J, V = g[h(1960567371 % 8952083)], {};
+										elseif J < 5183562625 % 21028168 then
+											E, J = nil, 14408408 - 811592;
+										elseif J < 1156580196 % 15077564 then
+											d, J = nil, 2685809135 % 10891469;
+										else
+											J, V = g[h(1023372 - 962180)], { r };
+										end;
+									end;
+								else
+									if J > -550856 + 12423308 then
+										if J < 1803979388 % 20837999 then
+											R = 731103 + 34109566244396;
+											q = P[H[325380311 % 14146970]];
+											N = h(912343460 % 3708465);
+											G = P[H[156535 + -156533]];
+											J, t = 301728075 % 10189817, -27994 + 19054823411715;
+											I = G(N, R);
+											r = q[I];
+											M = Q[r];
+											R, r = h(1061870303 % 14955060), h(209700 - 148645);
+											G = P[H[-931906 + 931907]];
+											I = P[H[588272474 % 15899256]];
+											N = I(R, t);
+											r = M[r];
+											q = G[N];
+											r = r(M, q);
+											d = r;
+										elseif J < 4652788422 % 27789373 then
+											E = P[H[730819 - 730818]];
+											V = #E;
+											E = 209051 - 209051;
+											J = V == E;
+											J = J and 9500246 - (-105951) or 2368306298 % 10779960;
+										else
+											V, G = h(-14088 - (-75214)), h(-162508 - (-223698));
+											J = g[V];
+											d = P[H[241104 - 241103]];
+											M = P[H[-785861 + 785863]];
+											r = P[H[204099619 % 911159]];
+											I = 32563690355899 % 16281852452638;
+											q = r(G, I);
+											Z = M[q];
+											Q = d[Z];
+											Z = h(-954750 + 1015720);
+											Z = Q[Z];
+											d = { Z(Q) };
+											Q = { J(O(d)) };
+											E, J, V, a = Q[-721719 - (-721721)], 636749 + 9110566, Q[-593688 - (-593689)], Q[75993633 % 5066242];
+											Q = V;
+										end;
+									else
+										if J < 3539840167 % 16965425 then
+											J = nil;
+											V = { J };
+											J = g[h(125775399 % 710250)];
+										elseif J < -474885 + 11843391 then
+											J = P[H[-704038 - (-704041)]];
+											M = h(137035 - 75980);
+											M = J[M];
+											M = M(J, Z);
+											d = a;
+											J = M and 4004240 - (-690888) or 9383603 - (-248049);
+										elseif J < 228071454 % 12017533 then
+											J, Z, d = 10785493 - 1038178, nil, nil;
+										else
+											G = h(829202 + -768098);
+											q = g[G];
+											G = q();
+											r = G - E;
+											q = 1074022930 % 12204806;
+											J = r > q;
+											J, Z = J and -526506 + 17277102 or 6914141 - 277007, d;
+										end;
+									end;
+								end;
+							end;
+						else
+							if J > -960631 + 15332938 then
+								if J > 3239841795 % 32892943 then
+									if J < 15981144 - (-600634) then
+										if 2928555322 % 19810528 > J then
+											J = V and 544470 + 5992228 or 336985 - 73389;
+										elseif J < 1403786970 % 18254046 then
+											J = h(1853068483 % 7918835);
+											J = Z[J];
+											J = J(Z);
+											J = -53075 + 10614404;
+										elseif J < -382467 + 16921369 then
+											t, M = h(-366403 - (-427465)), J;
+											q = P[H[56326 - 56322]];
+											I = P[H[281941249 % 1468444]];
+											N = P[H[2452346732 % 10435518]];
+											T = 32795180224334 - 447399;
+											R = N(t, T);
+											t, T = h(686096 + -625047), 2256988915637 - (-408677);
+											G = I[R];
+											r = q[G];
+											q = h(203764244 % 2869059);
+											I = P[H[918702 - 918701]];
+											N = P[H[717400478 % 16683732]];
+											q = r[q];
+											R = N(t, T);
+											G = I[R];
+											q = q(r, G);
+											J, Z = q and 517981 + 11897804 or 5320554928 % 23678427, q;
+										else
+											J = P[H[896932475 % 12813321]];
+											V = J();
+											J = 9556638 - (-1038919);
+										end;
+									else
+										if 797273 + 15818534 > J then
+											J = M;
+											J, a = 555223153 % 9901920, Z;
+										elseif 5284019357 % 27869428 > J then
+											I, G = -448631 + 3195835555399, h(53913 - (-7197));
+											V = P[a];
+											U, L = 16771876671806 - 553660, 8773655425319 - 418098;
+											M = P[H[-991058 - (-991059)]];
+											r = P[H[-344024 + 344026]];
+											q = r(G, I);
+											I, N = -302403 + 27505613623115, 8566002389615 - (-900389);
+											Z = M[q];
+											J = V[Z];
+											Z = P[H[-90920 - (-90921)]];
+											G = 14428375844046 - (-120176);
+											M = P[H[-253271 - (-253273)]];
+											q = h(508682306 % 2343877);
+											r = M(q, G);
+											V = Z[r];
+											Z, T = -190455 + 9965232 >= 3945409305 % 25203668, h(-923507 + 984625);
+											J[V] = Z;
+											V = h(1044480324 % 11477134);
+											J = g[V];
+											G = h(182105 + -121031);
+											M = P[H[-791665 + 791666]];
+											r = P[H[-91395 - (-91397)]];
+											q = r(G, I);
+											V = h(218739431 % 1110042);
+											Z = M[q];
+											V = J[V];
+											V = V(J, Z);
+											M, Z = h(-311797 - (-372986)), V;
+											V = g[M];
+											I = h(-705683 - (-766824));
+											r = P[H[113839 + -113838]];
+											q = P[H[-700326 + 700328]];
+											G = q(I, N);
+											I = h(876119086 % 6844203);
+											M = r[G];
+											J = V[M];
+											r = P[H[1545303866 % 7323715]];
+											N = -346347 + 28779558583620;
+											q = P[H[106523300 % 845423]];
+											G = q(I, N);
+											M = r[G];
+											V = J(M);
+											M = m();
+											I = h(1889691057 % 11315149);
+											P[M] = V;
+											J = P[M];
+											N = 26024396146697 - (-501581);
+											r = P[H[-317997 - (-317998)]];
+											q = P[H[115724702 % 5510700]];
+											G = q(I, N);
+											V = r[G];
+											G = P[a];
+											N = P[H[-163050 - (-163051)]];
+											f = h(2098275745 % 8966729);
+											R = P[H[-349738 - (-349740)]];
+											t = R(T, L);
+											I = N[t];
+											q = G[I];
+											I = P[H[3520645325 % 16224172]];
+											T, t = 22209383119370 - (-978524), h(2500692226 % 16029687);
+											N = P[H[-124467 + 124469]];
+											R = N(t, T);
+											L = 4630695589838 - (-757918);
+											G = I[R];
+											r = q[G];
+											J[V] = r;
+											N, T, R = h(34504 + 26697), h(1540618717 % 8327338), 34114329300593 - 594020;
+											V = P[M];
+											q = P[H[1842285586 % 7519533]];
+											G = P[H[-633857 + 633859]];
+											o = 32537378229940 - 611205;
+											I = G(N, R);
+											r = q[I];
+											J = V[r];
+											r = A(5839871 - (-482987), {
+													a,
+													H[907155225 % 6670259],
+													H[-381720 - (-381722)],
+													M,
+												});
+											V, I = h(761874 + -700695), h(915850497 % 12049860);
+											V = J[V];
+											V = V(J, r);
+											r = V;
+											V = P[M];
+											G = g[I];
+											N = P[H[1351855099 % 6827551]];
+											R = P[H[-349436 - (-349438)]];
+											t = R(T, L);
+											I = N[t];
+											q = G[I];
+											I = 785839 + -785831;
+											G = q(I);
+											T = h(-197082 + 258235);
+											N = P[H[-98696 - (-98697)]];
+											R = P[H[19156 - 19154]];
+											L = 328787 + 1024761429386;
+											t = R(T, L);
+											I = N[t];
+											T = P[a];
+											J = h(225656152 % 12533056);
+											W = P[H[667416 + -667415]];
+											j = P[H[52280017 % 3075295]];
+											k = j(f, U);
+											J = Z[J];
+											L = W[k];
+											t = T[L];
+											f = 32894182298348 - (-76009);
+											L = P[H[-928816 - (-928817)]];
+											U = 31984563634687 - (-620590);
+											W = P[H[350128692 % 4931390]];
+											k = h(473754815 % 12465624);
+											j = W(k, f);
+											T = L[j];
+											L = h(159776 - 98621);
+											R = t[T];
+											f = h(373797 + -312716);
+											T = g[L];
+											W = P[H[-75211 - (-75212)]];
+											j = P[H[499051 + -499049]];
+											k = j(f, U);
+											L = W[k];
+											j, W = -602478 - (-602478), 34817604 % 2176094;
+											t = T[L];
+											L = 1698867651 % 15034227;
+											T = t(L, W, j);
+											W = 14337362623626 - 418422;
+											N = R + T;
+											q, R = { [I] = N }, h(298515 + -237503);
+											J = J(Z, V, G, q);
+											q = J;
+											J = h(-242520 - (-303498));
+											J = q[J];
+											J = J(q);
+											t = 958815 + 14136591038551;
+											G = P[H[-626812 + 626813]];
+											I = P[H[1047836 + -1047834]];
+											N = I(R, t);
+											V = G[N];
+											J = q[V];
+											V = h(-327752 + 388813);
+											V = J[V];
+											V = V(J);
+											Y = h(598461 + -537316);
+											V = P[M];
+											f, N = 858609 + 1061795325949, h(790316427 % 11973565);
+											I = g[N];
+											q, L = nil, h(654201 + -593199);
+											R = P[H[34428854 % 649601]];
+											t = P[H[-96026 + 96028]];
+											T = t(L, W);
+											k, L = h(-690459 + 751491), h(2958315888 % 15990566);
+											N = R[T];
+											G = I[N];
+											W, N = 4432484831902 - (-914802), 89232163 % 2075166;
+											I = G(N);
+											R = P[H[-650969 + 650970]];
+											t = P[H[105397346 % 2927704]];
+											T = t(L, W);
+											N = R[T];
+											T = h(1141920943 % 4679753);
+											t = g[T];
+											L = P[H[41331256 % 393631]];
+											W = P[H[1106688942 % 7904921]];
+											j = W(k, f);
+											T = L[j];
+											R = t[T];
+											j = h(-960937 + 1022092);
+											W = g[j];
+											k = P[H[-803878 - (-803879)]];
+											f = P[H[764808 - 764806]];
+											U = f(Y, o);
+											j = k[U];
+											f = 290064362 % 12611494;
+											L = W[j];
+											J, k, j = h(129905 + -68761), 141078 + -140978, 153765 + -153765;
+											J = Z[J];
+											W = L(j, k, f);
+											T = d + W;
+											t = R(T);
+											G, f = { [N] = t }, h(57431 + 3557);
+											J = J(Z, V, I, G);
+											T, G = -178811 + 4608021463772, J;
+											J, t = h(1918918971 % 7706257), h(982318542 % 3913376);
+											J, j = G[J], 530506 + 27716111751712;
+											J = J(G);
+											I = P[H[52644079 % 5849342]];
+											N = P[H[-146416 - (-146418)]];
+											R = N(t, T);
+											V = I[R];
+											W = h(-943275 - (-1004254));
+											J = G[V];
+											U, V = -1014501 + 18208743627780, h(645605429 % 11527578);
+											V = J[V];
+											V = V(J);
+											V = P[M];
+											R = h(-11222 - (-72359));
+											N = g[R];
+											t = P[H[774535301 % 12697300]];
+											T = P[H[-195931 + 195933]];
+											L = T(W, j);
+											R = t[L];
+											I = N[R];
+											W, j, R = h(616947 - 555918), -417223 + 7225666317035, 389290778 % 4325453;
+											N = I(R);
+											t = P[H[-628407 - (-628408)]];
+											T = P[H[609483 - 609481]];
+											L = T(W, j);
+											R = t[L];
+											L, G = h(739616 - 678405), nil;
+											T = g[L];
+											W = P[H[-760658 - (-760659)]];
+											j = P[H[1993992086 % 15825334]];
+											k = j(f, U);
+											J = h(-538434 + 599578);
+											J = Z[J];
+											L = W[k];
+											t = T[L];
+											T = t(d);
+											I = { [R] = T };
+											J = J(Z, V, N, I);
+											I, T = J, h(920604 - 859597);
+											J = h(2540171474 % 14432446);
+											J = I[J];
+											J = J(I);
+											N = P[H[-270541 + 270542]];
+											L = 811182 + 26641306341319;
+											R = P[H[-636339 - (-636341)]];
+											t = R(T, L);
+											Z = nil;
+											V = N[t];
+											J = I[V];
+											V = h(1498037791 % 10330874);
+											V, N = J[V], h(-753002 + 814054);
+											V = V(J);
+											W, L, J = -477313 + 26280489760846, h(-886907 - (-947979)), h(333939 + -272741);
+											J = r[J];
+											J = J(r);
+											V = g[N];
+											R = P[H[-196269 + 196270]];
+											t = P[H[27058362 % 164990]];
+											T = t(L, W);
+											r = nil;
+											N = R[T];
+											J = V[N];
+											N = 176590 - 176587;
+											V = J(N);
+											J = 11143272 - 472234;
+											M = i(M);
+											I = nil;
+										else
+											Z, M, J = nil, nil, 907017 + 10059281;
+										end;
+									end;
+								else
+									if J < 16575018 - 984822 then
+										if J < 682145 + 14010377 then
+											f, G = h(525423 + -464373), N;
+											k = g[f];
+											f = h(171278434 % 2481412);
+											j = k[f];
+											k = j(E, G);
+											j = P[H[103521 - 103515]];
+											f = j();
+											W = k + f;
+											L = W + r;
+											W = 598858 - 598602;
+											T = L % W;
+											G, r, k = nil, T, 134384 - 134383;
+											j = r + k;
+											W = d[j];
+											J = 12817979 - 754699;
+											L = q .. W;
+											q = L;
+										elseif J < 1931099970 % 15454096 then
+											G = P[H[856689 + -856685]];
+											N = P[H[196752289 % 5786832]];
+											T = h(111937908 % 650447);
+											R = P[H[-191428 - (-191430)]];
+											L = 28939174747911 - 797284;
+											t = R(T, L);
+											I = N[t];
+											q = G[I];
+											T = 23548437545058 - (-486003);
+											I = P[H[619367973 % 4994903]];
+											t = h(379239 + -318235);
+											N = P[H[-1014284 + 1014286]];
+											R = N(t, T);
+											G = I[R];
+											r = q[G];
+											G = P[H[2012901276 % 11502293]];
+											R = h(1638044560 % 10433015);
+											I = P[H[200546306 % 9549824]];
+											t = 11856863942416 - 754047;
+											N = I(R, t);
+											q = G[N];
+											M = r[q];
+											R = 841256 + 24744859571930;
+											q = P[H[1350592129 % 7261248]];
+											G = P[H[-73040 - (-73042)]];
+											N = h(1024325779 % 9227609);
+											I = G(N, R);
+											r = q[I];
+											N = 1572463007485 - (-453599);
+											Z = M[r];
+											I = h(768693835 % 3749428);
+											r = P[H[-102579 - (-102580)]];
+											q = P[H[-714618 - (-714620)]];
+											G = q(I, N);
+											M = r[G];
+											G = h(-353830 + 414835);
+											d = Z[M];
+											M = P[H[106751097 % 580169]];
+											r = P[H[-853737 - (-853739)]];
+											J, I = 1179265238 % 9744086, 27727615098540 - 1035325;
+											q = r(G, I);
+											Z = M[q];
+											a = d[Z];
+											P[Q] = a;
+										elseif J < -62849 + 15252602 then
+											t = 75898733828558 % 985697922075;
+											G = P[H[1965044792 % 7706058]];
+											R, r, d = h(335967 + -274797), h(-349885 - (-410940)), a;
+											r = Z[r];
+											I = P[H[104926 + -104923]];
+											N = I(R, t);
+											q = G[N];
+											r = r(Z, q);
+											J, M = r and 2418258 - (-533287) or 6231407 - 392469, r;
+										else
+											a = P[H[-730779 - (-730782)]];
+											Q = 610908 + -610876;
+											E = a % Q;
+											Q = -894870 - (-894883);
+											M = P[H[979702 - 979699]];
+											Z = M - E;
+											I, M = 578746742 % 8768890, 394588157 % 1963125;
+											d = Z / M;
+											a = Q - d;
+											Z = P[H[517052 + -517048]];
+											q = P[H[555333 - 555331]];
+											G = I ^ a;
+											r = q / G;
+											a = nil;
+											M = Z(r);
+											Z, J = 224088570337 % 4309678491, 120448717 % 8688743;
+											d = M % Z;
+											M = 293481 + -293479;
+											Z = M ^ E;
+											Q = d / Z;
+											Z = P[H[-161469 + 161473]];
+											G = 2623262563 % 12672766;
+											q = Q % G;
+											G = 4294006988 - (-960308);
+											r = q * G;
+											R = 74281 + -74025;
+											M = Z(r);
+											Z = P[H[205215348 % 12825959]];
+											r = Z(Q);
+											G, q = -738859 - (-739115), 11684074 % 1936423;
+											d = M + r;
+											M = -36540 + 102076;
+											Z = d % M;
+											T = 949576 + -949320;
+											r = d - Z;
+											M = r / q;
+											q = Z % G;
+											N = Z % R;
+											I = Z - N;
+											N = 45624256 % 380200;
+											G = I / N;
+											d, N = nil, 56487937 % 1313667;
+											I = M % N;
+											t = M % T;
+											E = nil;
+											R = M - t;
+											M, t = nil, 941919 - 941663;
+											N = R / t;
+											Q, r, Z = nil, {
+													q,
+													G,
+													I,
+													N,
+												}, nil;
+											P[H[1217785629 % 14160298]] = r;
+										end;
+									else
+										if 3643358812 % 20611057 > J then
+											M = h(588201 + -527206);
+											Q = P[H[257578 - 257577]];
+											r = 884402 + 12381592164307;
+											d = P[H[354210 + -354208]];
+											Z = d(M, r);
+											d = J;
+											a = Q[Z];
+											Q = m();
+											R, N = 32707123628856 - (-602182), h(97754067 % 508818);
+											P[Q] = a;
+											M = P[H[-292933 + 292937]];
+											q = P[H[-391603 - (-391604)]];
+											G = P[H[507900170 % 5520654]];
+											I = G(N, R);
+											r = q[I];
+											Z = M[r];
+											a, J = Z, Z and 5836186585 % 28953657 or 962913961 % 9251907;
+										elseif J < 4704408586 % 27417903 then
+											V = nil;
+											Q = m();
+											E, J = X, nil;
+											a = m();
+											Z = h(1077922 - 1016872);
+											P[a] = J;
+											P[Q] = V;
+											V = g[Z];
+											J, Z, R = {}, h(160470 - 99386), 201559 + -201303;
+											d = J;
+											J = V[Z];
+											Z = J;
+											M = m();
+											J = {};
+											P[M] = J;
+											G, r = h(183599 + -122618), h(185923658 % 5808203);
+											V = g[r];
+											I = m();
+											N, r = h(138293966 % 12566635), h(725710 - 664535);
+											J = V[r];
+											q = m();
+											r = J;
+											J = -554400 + 554400;
+											P[q] = J;
+											V = g[G];
+											G = h(319642 + -258653);
+											J = V[G];
+											G = m();
+											P[G] = J;
+											J = 1252939748 % 12283723;
+											P[I] = J;
+											t = R;
+											V = g[N];
+											N = h(-531280 - (-592473));
+											J = V[N];
+											N, V, R = J, 214013969 % 4367632, 2218476313 % 9480668;
+											T = R;
+											R = -307412 - (-307412);
+											L = T < R;
+											R, J = V - T, 10481579 - 209192;
+										elseif 15404894 - (-727824) > J then
+											J, V = g[h(-56081 + 117173)], { M };
+										else
+											r, Q = h(1089639208 % 6334756), h(-264624 - (-325676));
+											V = g[Q];
+											d = P[H[832389 - 832388]];
+											Z = P[H[446930 + -446928]];
+											q = -472195 + 9872660858488;
+											M = Z(r, q);
+											Q = d[M];
+											J = V[Q];
+											Q = 6095 - 6093;
+											V = J(Q);
+											J = 861577712 % 7649671;
+										end;
+									end;
+								end;
+							else
+								if J > 13497336 - 367619 then
+									if 727419164 % 27453907 > J then
+										if 658924101 % 21518841 > J then
+											V = P[H[-235616 - (-235623)]];
+											Q = V();
+											V = nil;
+											J = Q ~= V;
+											J = J and 9863286 - (-691033) or 840781 + 7906595;
+										elseif J < 4065959296 % 19389816 then
+											V = h(683611 + -622533);
+											J = g[V];
+											q, M, r = h(-144032 - (-205180)), h(341659 - 280473), 14846234764532 - 674291;
+											Q = P[H[44099 + -44098]];
+											d = P[H[918639 + -918637]];
+											G = 3609914091919 - 58111;
+											Z = d(M, r);
+											a = Q[Z];
+											Q = h(491309258 % 14448477);
+											V = J(a);
+											V = P[H[582104 + -582100]];
+											a = P[H[340427 - 340422]];
+											Z = P[H[995714526 % 13639925]];
+											M = P[H[229088570 % 9545357]];
+											r = M(q, G);
+											Q = a[Q];
+											d = Z[r];
+											Q = Q(a, d);
+											d = P[H[-595361 - (-595362)]];
+											Z = P[H[801176760 % 8523157]];
+											r, q = h(2253556517 % 13910466), 244181 + 28263485766036;
+											M = Z(r, q);
+											a = d[M];
+											r, d = h(-91489 - (-152498)), 4232063 - (-935790) >= 1069105 - 755789;
+											J = {
+													V,
+													Q,
+													a,
+													d,
+												};
+											V = h(952970 - 891939);
+											a = m();
+											Q = A(-854946 + 5018222, {
+													H[710591 - 710585],
+													H[-38343 - (-38344)],
+													H[59364248 % 520739],
+													a,
+												});
+											P[a] = J;
+											J = g[V];
+											V = J(Q);
+											a = i(a);
+											Q = h(167928 - 106876);
+											V = g[Q];
+											d = P[H[136407 + -136406]];
+											Z = P[H[-699599 + 699601]];
+											q = 16627551789081 - (-146981);
+											M = Z(r, q);
+											Q = d[M];
+											J = V[Q];
+											Q = 438309275 % 2057790;
+											V = J(Q);
+											J = -593144 + 8203760;
+										elseif J < -761578 + 14326280 then
+											r = -808187 + 33384631374260;
+											E = w(51724 + 4137276, { H[-363360 + 363361], H[659204 - 659202], H[-147815 + 147818] });
+											V = h(1032635 - 971604);
+											J = g[V];
+											G = 7849386640602 - (-412013);
+											V = J(E);
+											J = P[H[1153910344 % 12821226]];
+											q = 700675 + 12485315814834;
+											Q = P[H[566640 + -566638]];
+											t = 957535338219 - (-82642);
+											d = P[H[281478 + -281475]];
+											M = h(-344921 - (-406001));
+											Z = d(M, r);
+											a = Q[Z];
+											d = P[H[-42131 - (-42133)]];
+											r = h(802014538 % 4070830);
+											Z = P[H[565253 + -565250]];
+											I = -824171 + 10354521155136;
+											M = Z(r, q);
+											T, q = 33112957759873 - (-674490), h(-551218 - (-612319));
+											Q = d[M];
+											Z = P[H[23684 + -23682]];
+											M = P[H[636473001 % 3575691]];
+											V = h(-311638 + 372724);
+											r = M(q, G);
+											d = Z[r];
+											G = h(1079472 - 1018431);
+											M = P[H[711015 - 711013]];
+											r = P[H[1013709813 % 9300090]];
+											q = r(G, I);
+											I, R, N = h(247938 - 186880), 33128298253869 - (-339477), 565984 + 15674475592098;
+											Z = M[q];
+											r = P[H[541838 + -541836]];
+											q = P[H[357880 + -357877]];
+											G = q(I, N);
+											N = h(935767812 % 8827423);
+											M = r[G];
+											q = P[H[-407132 + 407134]];
+											G = P[H[1887461663 % 8697980]];
+											I = G(N, R);
+											r = q[I];
+											R = h(400571 - 339502);
+											G = P[H[664599 - 664597]];
+											I = P[H[455261763 % 7113465]];
+											N = I(R, t);
+											t = h(488143 + -427083);
+											q = G[N];
+											I = P[H[1042331 - 1042329]];
+											N = P[H[-343497 + 343500]];
+											V = J[V];
+											R = N(t, T);
+											G = I[R];
+											E = {
+													[a] = Q,
+													[d] = Z,
+													[M] = r,
+													[q] = G,
+												};
+											V = V(J, E);
+											J, V = g[h(-974351 + 1035426)], {};
+										else
+											V, J = {}, g[h(568747 + -507615)];
+										end;
+									else
+										if -663138 + 14354157 > J then
+											E = h(453822927 % 3630095);
+											V = g[E];
+											M, Z = -161035 + 28614198126871, h(-654848 - (-715959));
+											a = P[H[747014 - 747013]];
+											Q = P[H[3101269 % 3101267]];
+											d = Q(Z, M);
+											E = a[d];
+											J = V[E];
+											E, Z = -555106 + 555107, h(980296 - 919276);
+											V = J(E);
+											V = P[H[-131371 - (-131374)]];
+											a = P[H[308736195 % 3056794]];
+											M = -911310 + 8089932969605;
+											Q = P[H[3928237914 % 15839669]];
+											d = Q(Z, M);
+											E = a[d];
+											J = V[E];
+											E = J;
+											a = not E;
+											V, J = a, a and 3762710 - (-170105) or 838875 + 6486104;
+										elseif 2396011053 % 15880787 > J then
+											J, M = q, r;
+											J = 6573856 - (-236702);
+										elseif 3718200576 % 20464923 > J then
+											a = P[H[939410 + -939409]];
+											q = 565420 + 21362899207727;
+											d = P[H[88476 - 88474]];
+											Z = P[H[347406 + -347403]];
+											r = h(580910 + -519791);
+											M = Z(r, q);
+											J = 11446292 - (-768128);
+											Q = d[M];
+											E = a[Q];
+											V = E;
+										else
+											R, J = 26136950591610 - 499952, 852712336 % 13591713;
+											q = P[H[-477353 + 477354]];
+											G = P[H[205626450 % 12851653]];
+											N = h(-286068 + 347240);
+											I = G(N, R);
+											r = q[I];
+											N, R = h(-755749 - (-816771)), 419849 + 5700739326549;
+											M = E[r];
+											q = P[H[1040084 - 1040083]];
+											G = P[H[723388 - 723386]];
+											I = G(N, R);
+											r = q[I];
+											Z = M[r];
+											d = not Z;
+											a = d;
+										end;
+									end;
+								else
+									if J < 3170271734 % 13049280 then
+										if 2016593498 % 23583073 > J then
+											I, l, R = h(-700973 - (-762169)), -393928 + 28467172816528, h(97055497 % 5705551);
+											J = g[I];
+											N = g[R];
+											T = P[Q];
+											f, k, C, j = 13585122086725 - 210575, 15785600075111 - (-153423), 17438483239457 - 979561, h(108722675 % 1509189);
+											L = P[a];
+											W = L(j, k);
+											L = h(-529345 - (-590530));
+											t = T[W];
+											x, L, F, T = -779605 + 31997305003912, N[L], 24168 + 20515522168553, 3968110116 % 25209243 > 260559718 % 16268216;
+											R = { L(N, t, T) };
+											I = J(O(R));
+											J = I();
+											y = -913772 + 7515659779863;
+											I = m();
+											k = 6635825617396 - (-143902);
+											P[I] = J;
+											S = -372283 + 25787387567395;
+											J = P[I];
+											T = P[Q];
+											L = P[a];
+											j = h(-113798 + 174950);
+											W = L(j, k);
+											k = h(195888878 % 1388849);
+											t = T[W];
+											L = P[Q];
+											W = P[a];
+											j = W(k, f);
+											U = -74607 + 12154261944714;
+											T = L[j];
+											W = P[Q];
+											f = h(-883290 + 944490);
+											j = P[a];
+											k = j(f, U);
+											L = W[k];
+											j = P[Q];
+											K, U, o = h(115623656 % 2358419), h(235820332 % 2679082), -124943 + 25278911649290;
+											k = P[a];
+											Y, p = 2.6151133943826e+14 % 3189162713527, h(285629 - 224532);
+											f = k(U, Y);
+											W = j[f];
+											Y = h(119385094 % 7019058);
+											k = P[Q];
+											f = P[a];
+											U = f(Y, o);
+											o = h(-925944 + 986954);
+											j = k[U];
+											f = P[Q];
+											U = P[a];
+											Y = U(o, S);
+											k = f[Y];
+											S = h(250659 + -189499);
+											U = P[Q];
+											Y = P[a];
+											o = Y(S, C);
+											n = 16586574464301 - 386818;
+											f = U[o];
+											o = P[Q];
+											U = 245719 + 4862866 >= 978111 - 202457;
+											S = P[a];
+											C = S(K, x);
+											Y = o[C];
+											x = h(-150909 - (-211977));
+											S = P[Q];
+											C = P[a];
+											K = C(x, n);
+											o = S[K];
+											n = h(-169984 + 231020);
+											C = P[Q];
+											K = P[a];
+											x = K(n, F);
+											F = h(521181 - 459993);
+											S = C[x];
+											K = P[Q];
+											e = 1727908500419 - 954527;
+											x = P[a];
+											c = 545486 + 31874846943020;
+											n = x(F, l);
+											C = K[n];
+											l = h(-466447 - (-527559));
+											x = P[Q];
+											n = P[a];
+											F = n(l, y);
+											K = x[F];
+											F = P[Q];
+											l = P[a];
+											y = l(p, c);
+											c = h(1089956 - 1028891);
+											n = F[y];
+											l = P[Q];
+											y = P[a];
+											p = y(c, e);
+											c = 23981183130407 - 323464;
+											F = l[p];
+											p, x = h(691583082 % 5910444), { [n] = F };
+											F = P[Q];
+											l = P[a];
+											y = l(p, c);
+											N = h(-270637 + 331834);
+											n = F[y];
+											F, N = 15370225 - 483722 <= -71991 + 2534747, J[N];
+											R = {
+													[t] = T,
+													[L] = W,
+													[j] = k,
+													[f] = U,
+													[Y] = o,
+													[S] = C,
+													[K] = x,
+													[n] = F,
+												};
+											k = 1147254044316 - 62598;
+											N = N(J, R);
+											f = 622310 + 11218124641665;
+											j = h(833512513 % 15434284);
+											T = P[Q];
+											L = P[a];
+											W = L(j, k);
+											t = T[W];
+											L = P[Q];
+											o, Y, U, y, k = -249338 + 12222706017333, 14708219796778 - (-867735), 17071088632720 - 844931, 9722 + 20509541400404, h(129746720 % 678982);
+											W = P[a];
+											j = W(k, f);
+											T = L[j];
+											W = P[Q];
+											j = P[a];
+											f = h(-930705 + 991678);
+											k = j(f, U);
+											L = W[k];
+											j = P[Q];
+											J = h(-221450 - (-282555));
+											k = P[a];
+											U = h(847225853 % 12277751);
+											f = k(U, Y);
+											Y = h(882082 - 821064);
+											W = j[f];
+											k = P[Q];
+											f = P[a];
+											U = f(Y, o);
+											V, C = {}, 19178565691483 - 656761;
+											j = k[U];
+											o, l, S, J = h(1013526 - 952395), h(432640 + -371534), 20127455286758 - (-806582), N[J];
+											f = P[Q];
+											U = P[a];
+											Y = U(o, S);
+											S = h(-698856 + 760003);
+											k = f[Y];
+											U = P[Q];
+											Y = P[a];
+											o = Y(S, C);
+											f = U[o];
+											x, U = 964652 + 14984250532629, 8595686 - 794033 > 640484 + 5908031;
+											R = {
+													[t] = T,
+													[L] = W,
+													[j] = k,
+													[f] = U,
+												};
+											L = m();
+											j = m();
+											t = m();
+											W = m();
+											J = J(N, R);
+											K, S, R, N, n = 234801 + 15870750640045, h(131633 + -70544), J, nil, h(1824472460 % 8108495);
+											J = nil;
+											T = m();
+											P[t] = J;
+											C, J = -301726 + 13208397836964, 3936543 - 358376 > 1059753113 % 23779880;
+											P[T] = J;
+											J = B(-255909 + 13788498, {
+													G,
+													Q,
+													a,
+													I,
+												});
+											P[L] = J;
+											F = 25284554096932 - 480038;
+											J = u(2310791907 % 14495714, { Q, a, r });
+											d = nil;
+											P[W] = J;
+											J = v(1105064092 % 14771457, { M, Q, a });
+											P[j] = J;
+											Z = i(Z);
+											U = P[Q];
+											Y = P[a];
+											o = Y(S, C);
+											C = h(999004 + -937865);
+											f = U[o];
+											Y = P[Q];
+											o = P[a];
+											S = o(C, K);
+											K = h(-458274 + 519266);
+											U = Y[S];
+											o = P[Q];
+											I = i(I);
+											S = P[a];
+											J = h(-534703 - (-595687));
+											G = i(G);
+											J = R[J];
+											C = S(K, x);
+											Y = o[C];
+											o = nil;
+											C = P[Q];
+											K = P[a];
+											x = K(n, F);
+											S = C[x];
+											K = -863190 + 2910511935777;
+											C = D(943654148 % 13142076, { L });
+											k = { [f] = U, [Y] = o, [S] = C };
+											J = J(R, k);
+											U = P[Q];
+											C, S = -670326 + 20881944486001, h(-423337 - (-484383));
+											Y = P[a];
+											L = i(L);
+											o = Y(S, C);
+											x = 867179 + 17509517157486;
+											f = U[o];
+											Y = P[Q];
+											o = P[a];
+											n, C = h(-1016792 + 1077772), h(682475315 % 14835092);
+											S = o(C, K);
+											U = Y[S];
+											F, K = 51404 + 14756711338507, h(684568 + -623560);
+											o = P[Q];
+											S = P[a];
+											C = S(K, x);
+											Y = o[C];
+											C = P[Q];
+											K = P[a];
+											x = K(n, F);
+											S = C[x];
+											J = h(566962974 % 14172549);
+											x = P[Q];
+											o = nil;
+											n = P[a];
+											F = n(l, y);
+											K = x[F];
+											C = 13410800 - 417053 <= 8343484 - 925884;
+											x = w(659255024 % 3670733, {
+													Q,
+													a,
+													T,
+													M,
+													t,
+													j,
+													r,
+													q,
+													W,
+												});
+											Q = i(Q);
+											M = i(M);
+											r = i(r);
+											k = {
+													[f] = U,
+													[Y] = o,
+													[S] = C,
+													[K] = x,
+												};
+											T = i(T);
+											j = i(j);
+											a = i(a);
+											W = i(W);
+											J = R[J];
+											J = J(R, k);
+											J, R = g[h(2295276656 % 13344276)], nil;
+											t = i(t);
+											q = i(q);
+										elseif J < 449002 + 11689848 then
+											T, N = not t, N + R;
+											G = I >= N;
+											G = T and G;
+											T = N >= I;
+											T = t and T;
+											G = T or G;
+											T = 15357756 - 669851;
+											J = G and T;
+											G = 2124847130 % 8914272;
+											J = J or G;
+										elseif 195863 + 12049428 > J then
+											J = V and 456546113 % 6731126 or -305303 + 4852994;
+										else
+											J = 635406641 % 8570104;
+										end;
+									else
+										if 13302170 - 874961 > J then
+											I = P[H[-92005 - (-92009)]];
+											W = -762267 + 12657336809633;
+											R = P[H[1045858 + -1045857]];
+											L = h(175871 - 114707);
+											t = P[H[-727272 - (-727274)]];
+											T = t(L, W);
+											N = R[T];
+											T = h(463676 - 402547);
+											G = I[N];
+											L, J = 22562745989521 - (-274297), 15621579 - (-965701);
+											N = P[H[-296673 - (-296674)]];
+											R = P[H[178966 + -178964]];
+											t = R(T, L);
+											I = N[t];
+											q = G[I];
+											I = P[H[513157 - 513156]];
+											t = h(66588937 % 1108797);
+											N = P[H[388349 - 388347]];
+											T = 16113567546018 - (-860845);
+											R = N(t, T);
+											G = I[R];
+											r = q[G];
+											Z = r;
+										elseif J < 11632278 - (-840779) then
+											Q = -177341 + 177348;
+											a = P[H[345691 + -345688]];
+											E = a * Q;
+											Q, a = 652795 - 652794, -241975 - (-242232);
+											V = E % a;
+											P[H[955595 - 955592]] = V;
+											a = P[H[29443 - 29440]];
+											E = a ~= Q;
+											J = E and 4984038092 % 27603031 or -392249 + 12830883;
+										elseif 637243 + 12108801 > J then
+											J = V and 1375249 - 201530 or 1159537183 % 7353863;
+										else
+											N = 37276271238035 % 7455255090049;
+											Z = P[H[-255670 - (-255672)]];
+											I = h(101348832 % 1315426);
+											r = P[H[1312702023 % 5757465]];
+											q = P[H[114506504 % 5725325]];
+											G = q(I, N);
+											M = r[G];
+											I, G = 9182162713947 - (-283480), h(-921097 + 982098);
+											d = Z[M];
+											M = P[H[-693214 - (-693217)]];
+											r = P[H[441660 - 441656]];
+											q = r(G, I);
+											Z = M[q];
+											Q = d[Z];
+											q = h(87551 + -26384);
+											Z = P[H[-861548 + 861551]];
+											G = 28181896835323 - (-328264);
+											M = P[H[-419980 - (-419984)]];
+											r = M(q, G);
+											d = Z[r];
+											a = Q[d];
+											d = P[H[-161671 - (-161674)]];
+											q, r = -394699 + 27964792682665, h(3043385661 % 15933637);
+											Z = P[H[299425576 % 11089836]];
+											M = Z(r, q);
+											Q = d[M];
+											E = a[Q];
+											Q = P[H[-530828 - (-530831)]];
+											r, M = 32541172220760 - 428071, h(520236386 % 9288844);
+											d = P[H[-791455 - (-791459)]];
+											Z = d(M, r);
+											a = Q[Z];
+											Z = h(3272496344 % 15011171);
+											V = E[a];
+											M = -574592 + 2018502215723;
+											a = P[H[333039359 % 7239986]];
+											Q = P[H[-582471 - (-582475)]];
+											d = Q(Z, M);
+											E = a[d];
+											J = V[E];
+											E = J;
+											V, J = E, E and 1148612628 % 14998693 or 13132747 - 625267;
+										end;
+									end;
+								end;
+							end;
+						end;
+					end;
+				end;
+				J = #s;
+				return O(V);
+			end, function(g, h)
+				local O = Q(h);
+				local X = function(...)
+						return J(g, { ... }, h, O);
+					end;
+				return X;
+			end, function(g, h)
+				local O = Q(h);
+				local X = function(X, H, s)
+						return J(g, { X, H, s }, h, O);
+					end;
+				return X;
+			end, function(g, h)
+				local O = Q(h);
+				local X = function(X, H, s, z, V)
+						return J(g, {
+							X,
+							H,
+							s,
+							z,
+							V,
+						}, h, O);
+					end;
+				return X;
+			end, -532972 + 532972, function(g, h)
+				local O = Q(h);
+				local X = function(X, H, s, z)
+						return J(g, {
+							X,
+							H,
+							s,
+							z,
+						}, h, O);
+					end;
+				return X;
+			end, {};
+		return (Z(-619808 + 16557488, {}))(O(V));
+	end)(setmetatable, getfenv and getfenv() or _ENV, getmetatable, unpack or table[h(577114 + -515987)], { ... }, newproxy, select);
+end)(...);
