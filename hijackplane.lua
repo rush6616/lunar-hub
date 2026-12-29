@@ -1,7 +1,24 @@
--- F Society — crates/LootProps -> loot -> parachute -> tp longe -> F
+-- F Society — farmer + Robly Airflow UI (sem Info)
 -- Executor: Synapse X / Delta / Krnl
--- Pastas: workspace.LootCrates | workspace.LootProps | workspace.Loot | workspace.ParachutePacks
 
+local Airflow = loadstring(game:HttpGet("https://raw.githubusercontent.com/bobloscript/Robly_Airflow/refs/heads/main/Source.luau"))()
+
+local Window = Airflow:CreateWindow({
+    Name = "LUNAR HUB",
+    LoadingSubtitle = "v1.0",
+    Icon = "moon",
+    ToggleUIKeybind = "RightControl",
+    ConfigurationSaving = { Enabled = true, FolderName = "TestHub" },
+    Home = {
+        Name = "Home",
+        Title = "Home",
+        Tier = "Free",
+        Discord = "https://discord.gg/QN6Bc2WZMP",
+        Stats = { "Players", "Session", "FPS", "Ping" },
+    },
+})
+
+-- ===== Farmer =====
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local LocalPlayer = Players.LocalPlayer
@@ -12,39 +29,26 @@ local LootFolder      = Workspace:WaitForChild("Loot")
 local ParachuteFolder = Workspace:WaitForChild("ParachutePacks")
 
 local Config = {
-    InteractDelay = 0.15,
-    MoveDelay = 0.25,
-    MaxDistance = 5000,
-    RetryInteract = 2,
-    CrateOffset = CFrame.new(0, 0, -3),
-    PropOffset  = CFrame.new(0, 0, -3),
-    LootOffset  = CFrame.new(0, 1, 0),
-    LootWait    = 0.2,
-    ParachuteOffset = CFrame.new(0, 1, 0),
-    ParachuteWait   = 0.3,
-    JumpAwayStuds   = 1500,
-    JumpAwayHeight  = 50,
-    FPressWait      = 1,
-    TouchFallback   = true,
+    InteractDelay = 0.15, MoveDelay = 0.25, MaxDistance = 5000, RetryInteract = 2,
+    LootContainerOffset = CFrame.new(0, 0, -3), LootOffset = CFrame.new(0, 1, 0), LootWait = 0.2,
+    ParachuteOffset = CFrame.new(0, 1, 0), ParachuteWait = 0.3,
+    JumpAwayStuds = 1500, JumpAwayHeight = 50, FPressWait = 1, TouchFallback = true,
 }
 
-local visitedCrates = {}
-local visitedProps  = {}
-local visitedLoot   = {}
-local running = true
+local Order = { Step1 = "Crates/Props", Step2 = "Loot", Step3 = "Parachute + TP + F" }
+local StepsEnabled = true
+local visitedContainers, visitedLoot = {}, {}
+local running = false
+local runnerTask = nil
 
--- ===== helpers =====
 local function getRoot()
     local char = LocalPlayer.Character
-    if not char then return nil end
-    return char:FindFirstChild("HumanoidRootPart")
+    return char and char:FindFirstChild("HumanoidRootPart")
 end
-
 local function getBase(obj)
     if obj:IsA("BasePart") then return obj end
     return obj:FindFirstChildWhichIsA("BasePart")
 end
-
 local function teleportPlayerTo(obj, offset)
     local root = getRoot()
     if not root then return false end
@@ -54,14 +58,12 @@ local function teleportPlayerTo(obj, offset)
     root.CFrame = base.CFrame * offset
     return true
 end
-
 local function fireTouch(part, hum)
     if not Config.TouchFallback then return end
     if typeof(firetouchinterest) ~= "function" then return end
     pcall(firetouchinterest, part, hum, 0)
     pcall(firetouchinterest, part, hum, 1)
 end
-
 local function interactObj(obj)
     for _, d in ipairs(obj:GetDescendants()) do
         if d:IsA("ProximityPrompt") then fireproximityprompt(d); return "prompt" end
@@ -72,90 +74,40 @@ local function interactObj(obj)
     if hum and base then fireTouch(base, hum); return "touch" end
     return nil
 end
-
--- =====================================================
--- FASE 1 — CRATES (se existir)
--- =====================================================
-local function openCrate(crate)
-    if visitedCrates[crate] then return end
-    visitedCrates[crate] = true
-    if not crate.Parent then return end
-    if not teleportPlayerTo(crate, Config.CrateOffset) then
-        visitedCrates[crate] = nil
-        return
-    end
+local function openContainer(obj)
+    if visitedContainers[obj] then return end
+    visitedContainers[obj] = true
+    if not obj.Parent then return end
+    if not teleportPlayerTo(obj, Config.LootContainerOffset) then visitedContainers[obj] = nil; return end
     task.wait(Config.InteractDelay)
     for _ = 1, Config.RetryInteract do
-        if interactObj(crate) then break end
+        if interactObj(obj) then break end
         task.wait(0.05)
     end
     task.wait(Config.MoveDelay)
 end
-
--- =====================================================
--- FASE 1B — LOOTPROPS (fallback sem crate)
--- =====================================================
-local function openProp(prop)
-    if visitedProps[prop] then return end
-    visitedProps[prop] = true
-    if not prop.Parent then return end
-    if not teleportPlayerTo(prop, Config.PropOffset) then
-        visitedProps[prop] = nil
-        return
-    end
-    task.wait(Config.InteractDelay)
-    for _ = 1, Config.RetryInteract do
-        if interactObj(prop) then break end
-        task.wait(0.05)
-    end
-    task.wait(Config.MoveDelay)
-end
-
--- =====================================================
--- FASE 2 — LOOT
--- =====================================================
 local function collectLoot(item)
     if visitedLoot[item] then return end
     visitedLoot[item] = true
     if not item.Parent then return end
-    if not teleportPlayerTo(item, Config.LootOffset) then
-        visitedLoot[item] = nil
-        return
-    end
+    if not teleportPlayerTo(item, Config.LootOffset) then visitedLoot[item] = nil; return end
     task.wait(Config.LootWait)
     local how = interactObj(item)
     print("[FS] loot:", item:GetFullName(), "->", how or "sem-interacao")
 end
-
--- =====================================================
--- FASE 3 — PARACHUTE
--- =====================================================
 local function grabParachute()
-    if not ParachuteFolder then
-        print("[FS] pasta de parachute nao encontrada — pulando fase 3")
-        return false
-    end
-    local chute = nil
+    if not ParachuteFolder then return false end
+    local chute
     for _, c in ipairs(ParachuteFolder:GetChildren()) do
         if getBase(c) then chute = c; break end
     end
-    if not chute then
-        print("[FS] nenhum parachute na pasta")
-        return false
-    end
-    if not teleportPlayerTo(chute, Config.ParachuteOffset) then
-        print("[FS] falha ao tp pro parachute:", chute:GetFullName())
-        return false
-    end
+    if not chute then return false end
+    if not teleportPlayerTo(chute, Config.ParachuteOffset) then return false end
     task.wait(Config.ParachuteWait)
     local how = interactObj(chute)
     print("[FS] parachute:", chute:GetFullName(), "->", how or "sem-interacao")
     return true
 end
-
--- =====================================================
--- FASE 4 — TP FINAL
--- =====================================================
 local function teleportFarAway()
     local root = getRoot()
     if not root then return end
@@ -166,30 +118,20 @@ local function teleportFarAway()
     root.CFrame = CFrame.new(dest)
     print("[FS] tp final:", tostring(dest))
 end
-
--- =====================================================
--- FASE 5 — APERTA F
--- =====================================================
 local function pressF()
     local VIM = game:GetService("VirtualInputManager")
     if VIM and VIM.SendKeyEvent then
         VIM:SendKeyEvent(true, "F", false, game)
         task.wait(0.05)
         VIM:SendKeyEvent(false, "F", false, game)
-        print("[FS] F pressionado (VIM)")
         return
     end
     if typeof(keypress) == "function" then
         keypress(0x46)
         task.wait(0.05)
         keyrelease(0x46)
-        print("[FS] F pressionado (keypress)")
-        return
     end
-    print("[FS] nenhum metodo de tecla disponivel no executor")
 end
-
--- ===== sweep =====
 local function sweep(folder, visited, handler)
     if not folder then return end
     while running do
@@ -205,45 +147,114 @@ local function sweep(folder, visited, handler)
         task.wait(0.1)
     end
 end
-
--- ===== runner =====
-local function run()
-    -- FASE 1 / 1B
+local function doBlockContainer()
     if CratesFolder and #CratesFolder:GetChildren() > 0 then
-        print("[FS] FASE 1 — crates ("..#CratesFolder:GetChildren().." itens)")
-        sweep(CratesFolder, visitedCrates, openCrate)
-    else
-        print("[FS] sem LootCrates — FASE 1B — LootProps ("..#PropsFolder:GetChildren().." itens)")
-        sweep(PropsFolder, visitedProps, openProp)
+        print("[FS] bloco: crates")
+        sweep(CratesFolder, visitedContainers, openContainer)
+    elseif PropsFolder and #PropsFolder:GetChildren() > 0 then
+        print("[FS] bloco: LootProps")
+        sweep(PropsFolder, visitedContainers, openContainer)
     end
-    if not running then return end
-
-    -- FASE 2
-    print("[FS] FASE 2 — loot ("..#LootFolder:GetChildren().." itens)")
-    task.wait(0.3)
-    sweep(LootFolder, visitedLoot, collectLoot)
-    if not running then return end
-
-    -- FASE 3 + 4 + 5
-    print("[FS] FASE 3 — parachute")
-    task.wait(0.3)
+end
+local function doBlockLoot()
+    if #LootFolder:GetChildren() > 0 then
+        print("[FS] bloco: loot")
+        sweep(LootFolder, visitedLoot, collectLoot)
+    end
+end
+local function doBlockEscape()
+    print("[FS] bloco: parachute -> tp -> F")
     if grabParachute() then
         task.wait(0.3)
-        print("[FS] FASE 4 — tp longe")
         teleportFarAway()
         task.wait(Config.FPressWait)
-        print("[FS] FASE 5 — aperta F")
         pressF()
     end
+end
+local function runSequence()
+    if not StepsEnabled then return end
+    visitedContainers, visitedLoot = {}, {}
+    running = true
+    local blocks = {
+        ["Crates/Props"] = doBlockContainer,
+        ["Loot"] = doBlockLoot,
+        ["Parachute + TP + F"] = doBlockEscape,
+    }
+    local steps = {Order.Step1, Order.Step2, Order.Step3}
+    for i, name in ipairs(steps) do
+        if not running or not StepsEnabled then break end
+        print("[FS] passo "..i.." — "..name)
+        if blocks[name] then blocks[name]() end
+        if i < #steps and running and StepsEnabled then task.wait(0.3) end
+    end
     print("[FS] sequencia completa")
+    running = false
 end
 
-task.spawn(run)
+-- ===== UI (Robly Airflow) =====
+local Main = Window:CreateTab({ Name = "Main", Icon = "house" })
+local Settings = Window:CreateTab({ Name = "Settings", Icon = "settings" })
 
-task.spawn(function()
-    while running do
-        task.wait(0.5)
-        if _G.FS_STOP then running = false end
-    end
-end)
-print("[FS] farmer ativo (crates/LootProps -> loot -> parachute -> longe -> F). pra parar: _G.FS_STOP = true")
+local Farm = Main:CreateGroupbox({ Name = "Farming", Side = "Left" })
+Farm:CreateDropdown({
+    Name = "1st — First",
+    Options = { "Crates/Props", "Loot", "Parachute + TP + F" },
+    CurrentOption = Order.Step1,
+    AllowNone = false,
+    Flag = "OrderStep1",
+    Callback = function(v)
+        local choice = type(v) == "table" and v[1] or v
+        Order.Step1 = choice
+    end,
+})
+Farm:CreateDropdown({
+    Name = "2nd — After First",
+    Options = { "Crates/Props", "Loot", "Parachute + TP + F" },
+    CurrentOption = Order.Step2,
+    AllowNone = false,
+    Flag = "OrderStep2",
+    Callback = function(v)
+        local choice = type(v) == "table" and v[1] or v
+        Order.Step2 = choice
+    end,
+})
+Farm:CreateDropdown({
+    Name = "3rd — After Second",
+    Options = { "Crates/Props", "Loot", "Parachute + TP + F" },
+    CurrentOption = Order.Step3,
+    AllowNone = false,
+    Flag = "OrderStep3",
+    Callback = function(v)
+        local choice = type(v) == "table" and v[1] or v
+        Order.Step3 = choice
+    end,
+})
+Farm:CreateToggle({
+    Name = "Enable & Start Farm",
+    Flag = "FarmRunning",
+    CurrentValue = false,
+    Callback = function(v)
+        StepsEnabled = v
+        if v then
+            if not runnerTask or runnerTask.Status ~= Enum.Status.Running then
+                runnerTask = task.spawn(runSequence)
+            end
+        else
+            running = false
+        end
+    end,
+})
+Farm:CreateButton({
+    Name = "Reset Visited",
+    Style = "Primary",
+    Callback = function()
+        visitedContainers, visitedLoot = {}, {}
+        print("[FS] visited resetado")
+    end,
+})
+Farm:CreateStatus({ Name = "State", Value = "<Success>Idle</Success>", Style = "Row", Pin = true })
+
+Settings:CreateConfigManager({ Side = "Left" })
+Settings:CreateThemeManager({ Side = "Right" })
+
+Window:Notify({ Title = "LUNAR HUB", Content = "Carregado com sucesso.", Type = "Success", Duration = 3 })
