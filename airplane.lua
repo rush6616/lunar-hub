@@ -18,21 +18,19 @@ if Workspace:FindFirstChild("justanormalpart") then
     Workspace.justanormalpart:Destroy()
 end
 
--- Interface (Luna)
-local Luna = loadstring(game:HttpGet("https://raw.githubusercontent.com/Nebula-Softworks/Luna-Interface-Suite/refs/heads/master/source.lua", true))()
+-- Interface (Airflow)
+local Airflow = loadstring(game:HttpGet("https://raw.githubusercontent.com/bobloscript/Robly_Airflow/refs/heads/main/Source.luau"))()
 
-local Window = Luna:CreateWindow({
-    Name = "Airplane Simulator",
-    Subtitle = "Auto Contract + FPS",
-    LogoID = "82795327169782",
-    LoadingEnabled = true,
-    LoadingTitle = "Loading",
-    LoadingSubtitle = "Please wait...",
-    ConfigSettings = { ConfigFolder = "AirplaneHub" },
-    KeySystem = false
+local Window = Airflow:CreateWindow({
+    Name = "LUNAR HUB",
+    LoadingSubtitle = "by rush",
+    Icon = "moon",
+    ToggleUIKeybind = "RightControl",
+    Loading = { Enabled = true, Title = "LUNAR HUB", Text = "Loading", Duration = 1.2 },
+    ConfigurationSaving = { Enabled = true, FolderName = "LunarHub" },
 })
 
-local TabMain = Window:CreateTab({ Name = "Main" })
+local TabMain = Window:CreateTab({ Name = "Main", Icon = "swords" })
 
 local func = nil
 local searchFunc = false
@@ -53,7 +51,7 @@ local function applyFPSBoost()
             end
         end
     end)
-    Luna:Notification({ Title = "FPS Boost", Content = "Applied!" })
+    Window:Notify({ Title = "FPS Boost", Content = "Applied!" })
 end
 
 -- ==========================================
@@ -123,7 +121,6 @@ local function startAutoContract(travelTime)
                 local plane = chr.Humanoid.SeatPart.Parent.Parent
                 
                 if plane and plane.PrimaryPart then
-                    -- LÓGICA DE VOO
                     if hasContract() ~= nil then
                         local v = findMark()
                         if v and v.Parent and v.Parent:FindFirstChild("Highlight") then
@@ -138,15 +135,12 @@ local function startAutoContract(travelTime)
                                     if plane and plane.PrimaryPart then plane:SetPrimaryPartCFrame(TweenValue.Value) end
                                 end)
                                 
-                                -- Subir (8 segundos)
                                 local t1 = TweenService:Create(TweenValue, TweenInfo.new(8), {Value = plane.PrimaryPart.CFrame + Vector3.new(0, 100, 0)})
                                 t1:Play() t1.Completed:Wait()
 
-                                -- Ir para o destino (Usa a velocidade escolhida)
                                 local t2 = TweenService:Create(TweenValue, TweenInfo.new(travelTime), {Value = CFrame.new(destPos + Vector3.new(0, 100, 0))})
                                 t2:Play() t2.Completed:Wait()
 
-                                -- Descer (8 segundos)
                                 local t3 = TweenService:Create(TweenValue, TweenInfo.new(8), {Value = CFrame.new(destPos)})
                                 t3:Play() t3.Completed:Wait()
 
@@ -157,7 +151,6 @@ local function startAutoContract(travelTime)
                     end
                 end
             else
-                -- Se não estiver em um avião, spawna um novo
                 print("[Auto Contract] Spawning new vehicle...")
                 local args = { planeName, Workspace:WaitForChild("Spawners"), "Original", true }
                 pcall(function() ReplicatedStorage:WaitForChild("SpawnVehicle"):FireServer(table.unpack(args)) end)
@@ -172,14 +165,16 @@ end
 -- ==========================================
 TabMain:CreateButton({
     Name = "FPS Boost",
-    Description = nil,
+    Desc = "Removes lighting effects for FPS",
+    Icon = "zap",
     Callback = function() applyFPSBoost() end
 })
 
 TabMain:CreateToggle({
     Name = "Auto Contract (PC)",
-    Description = nil,
+    Desc = "Faster travel time",
     CurrentValue = false,
+    Flag = "AutoContractPC",
     Callback = function(state)
         if state then startAutoContract(25) else getfenv().contracts = false end
     end
@@ -187,8 +182,9 @@ TabMain:CreateToggle({
 
 TabMain:CreateToggle({
     Name = "Auto Contract (Mobile)",
-    Description = nil,
+    Desc = "Slower travel time",
     CurrentValue = false,
+    Flag = "AutoContractMobile",
     Callback = function(state)
         if state then startAutoContract(45) else getfenv().contracts = false end
     end
