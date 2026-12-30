@@ -111,9 +111,8 @@ end
 local function teleportFarAway()
     local root = getRoot()
     if not root then return end
-    local dir = Vector3.new(math.random(-1, 1), 0, math.random(-1, 1))
-    if dir.Magnitude < 0.1 then dir = Vector3.new(1, 0, 0) end
-    dir = dir.Unit
+    local angle = math.random() * math.pi * 2
+    local dir = Vector3.new(math.cos(angle), 1, math.sin(angle)).Unit
     local dest = root.Position + dir * Config.JumpAwayStuds + Vector3.new(0, Config.JumpAwayHeight, 0)
     root.CFrame = CFrame.new(dest)
     print("[FS] tp final:", tostring(dest))
@@ -236,7 +235,8 @@ Farm:CreateToggle({
     Callback = function(v)
         StepsEnabled = v
         if v then
-            if not runnerTask or runnerTask.Status ~= Enum.Status.Running then
+            local status = runnerTask and coroutine.status(runnerTask) or "dead"
+            if status ~= "running" and status ~= "suspended" and status ~= "normal" then
                 runnerTask = task.spawn(runSequence)
             end
         else
